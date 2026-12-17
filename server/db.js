@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS locks (
 `);
 
 const q = {
-  list: db.prepare('SELECT id, data FROM docs WHERE collection = ? ORDER BY created_at'),
+  list: db.prepare('SELECT id, data, updated_at FROM docs WHERE collection = ? ORDER BY created_at'),
   get: db.prepare('SELECT data FROM docs WHERE collection = ? AND id = ?'),
   upsert: db.prepare(`INSERT INTO docs (collection, id, data) VALUES (?, ?, ?)
     ON CONFLICT(collection, id) DO UPDATE SET data = excluded.data,
@@ -46,7 +46,7 @@ const parse = (s) => { try { return JSON.parse(s); } catch { return {}; } };
 
 module.exports = {
   file: DB_FILE,
-  list(col) { return q.list.all(col).map((r) => ({ id: r.id, data: parse(r.data) })); },
+  list(col) { return q.list.all(col).map((r) => ({ id: r.id, data: parse(r.data), updatedAt: r.updated_at })); },
   get(col, id) { const r = q.get.get(col, id); return r ? parse(r.data) : null; },
   set(col, id, data) { q.upsert.run(col, id, JSON.stringify(data ?? {})); return data; },
   update(col, id, patch) {

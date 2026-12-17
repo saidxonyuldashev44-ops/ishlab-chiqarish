@@ -43,7 +43,7 @@
 
   async function loadCol(col) {
     const rows = await api('GET', '/api/c/' + enc(col));
-    cache.set(col, new Map((rows || []).map((r) => [r.id, r.data])));
+    cache.set(col, new Map((rows || []).map((r) => [r.id, { ...r.data, __u: r.updatedAt }])));
     emitCol(col);
     for (const key of docSubs.keys()) if (key.startsWith(col + '/')) emitDoc(col, key.slice(col.length + 1));
   }
@@ -67,7 +67,7 @@
   function applyLocal(col, id, data) {
     if (!cache.has(col)) cache.set(col, new Map());
     const m = cache.get(col);
-    if (data == null) m.delete(id); else m.set(id, data);
+    if (data == null) m.delete(id); else m.set(id, { ...data, __u: new Date().toISOString() });
     emitCol(col); emitDoc(col, id);
   }
 
@@ -83,7 +83,7 @@
         return docSnap(id, r && r.exists ? r.data : null);
       },
       async set(data) {
-        const clean = clone(data) || {}; delete clean.id;
+        const clean = clone(data) || {}; delete clean.id; delete clean.__u;
         await api('PUT', url, clean);
         applyLocal(col, id, clean);
       },

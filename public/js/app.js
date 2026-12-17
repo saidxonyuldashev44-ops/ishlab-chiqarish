@@ -58,7 +58,7 @@ const dayDiff=(a,b)=>Math.round((U(b)-U(a))/864e5);
 const F={from:today().slice(0,8)+'01',to:today(),grp:'kun',thr:100,xp:'',lim:80,pg:{}};
 try{const t=localStorage.getItem('ish-thr');if(t!==null&&t!=='')F.thr=+t||0}catch(_){}
 const getThr=()=>{const m=D.soz.find(x=>x.id==='main');return m&&m.thr!=null&&m.thr!==''?+m.thr||0:F.thr};
-const pgf=()=>(F.pg[tab]=F.pg[tab]||{q:'',mo:'',x:'',s:'qarz',c:'',k:'',v:''});
+const pgf=()=>(F.pg[tab]=F.pg[tab]||{q:'',mo:'',x:'',s:'yangi',c:'',k:'',v:''});
 function preset(p){const t=today();
  if(p==='7'){F.from=addD(t,-6);F.to=t;F.grp='kun'}
  else if(p==='oy'){F.from=t.slice(0,8)+'01';F.to=t;F.grp='kun'}
@@ -334,7 +334,7 @@ bosh(){
  const sh=(id,title,right)=>`<div class="sech"><h2>${title}</h2>${right?`<span>${right}</span>`:''}</div>`;
  const pays=D.tol.filter(x=>x.date>=R.from&&x.date<=R.effTo),ptot=sum(pays,'amount'),mt={};pays.forEach(x=>{const k=METH[x.method]?x.method:'_';mt[k]=(mt[k]||0)+(+x.amount||0)});
  const stat=P.pct>=100?['ok','Reja bajarildi']:P.proj>=P.target?['ok',"Shu sur'atda reja bajariladi"]:['wa',"Reja orqada"];
- const hist=[pi-1,pi-2,pi-3].filter(i=>i>=0&&planOf(i)).map(i=>{const q=planInfo(i);return `<div class="hr" tabindex="0" data-a="edit" data-k="reja" data-id="${e(q.pl.id)}"><span>${pLbl(i)}</span>${meter(q.pct,q.pct>=100?'ok':'')}<b>${f(q.act)} / ${f(q.target)} m² · ${Math.round(q.pct)}%</b></div>`}).join('');
+ const hist=[pi-3].filter(i=>i>=0&&planOf(i)).map(i=>{const q=planInfo(i);return `<div class="hr" tabindex="0" data-a="edit" data-k="reja" data-id="${e(q.pl.id)}"><span>${pLbl(i)}</span>${meter(q.pct,q.pct>=100?'ok':'')}<b>${f(q.act)} / ${f(q.target)} m² · ${Math.round(q.pct)}%</b></div>`}).join('');
  const planBody=P.pl?`<div class="plan">${ring(P.pct,136)}<div class="pm">
    <div class="pn"><div><small>Reja</small><b class="num">${f(P.target)} m²</b></div><div><small>Bajarildi</small><b class="num">${f(P.act)} m²</b></div><div><small>${P.act>=P.target?'Ortiqcha':'Qoldi'}</small><b class="num ${P.act>=P.target?'ok':''}">${f(Math.abs(P.target-P.act))} m²</b></div></div>
    <div><span class="pill ${stat[0]}">${stat[1]}</span></div>
@@ -413,7 +413,7 @@ mij(){const P=pgf();let a=D.mij.map(m=>({m,...cust(m.id)}));
  if(P.k)a=a.filter(x=>kindOf(x.m)===P.k);
  if(P.v)a=a.filter(x=>kindOf(x.m)==='vosita'&&(x.m.via||respOf(x.m)||'—')===P.v);
  if(P.q){const q=P.q.toLowerCase();a=a.filter(x=>((x.m.name||'')+' '+(x.m.phone||'')+' '+(x.m.via||'')+' '+(x.m.resp||'')).toLowerCase().includes(q))}
- const s=P.s||'qarz';a.sort((x,y)=>s==='nom'?(x.m.name||'').localeCompare(y.m.name||''):s==='m2'?y.m2-x.m2:y.debt-x.debt);
+ const s=P.s||'yangi';a.sort((x,y)=>s==='yangi'?(y.m.__u||'').localeCompare(x.m.__u||''):s==='nom'?(x.m.name||'').localeCompare(y.m.name||''):s==='m2'?y.m2-x.m2:y.debt-x.debt);
  const card=x=>{const m=x.m,st=custState(x),pct=x.sm>0?Math.min(100,x.pd/x.sm*100):0;
   return `<article class="cc ind" tabindex="0" data-a="cust" data-id="${e(m.id)}">
   <header><div class="av">${e(ini(m.name))}</div><div class="cn"><h3>${e(m.name)}</h3><span class="kd">${KIND.yakka.t}</span></div></header>
@@ -435,7 +435,7 @@ mij(){const P=pgf();let a=D.mij.map(m=>({m,...cust(m.id)}));
  <div class="kp k4" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${kpi('Mijozlar',D.mij.length,'',`${ind.length} bevosita · ${a.length-ind.length} vositachi orqali`)}${kpi("Jami to'lanishi kerak",f(a.reduce((q,x)=>q+x.sm,0)),'',f(a.reduce((q,x)=>q+x.m2,0))+' m² bo\'yicha')}${kpi("Jami to'langan",f(a.reduce((q,x)=>q+x.pd,0)),'ok')}${kpi('Jami qarz',f(dt),dt>0?'er':'',nd+' ta qarzdor')}${kpi("Ortiqcha to'lov",f(ov),ov>0?'ok':'','mijozlarning bizdagi puli','tol')}</div>
  <div class="tb"><div class="srch">${ic('search')}<input type="search" data-f="q" placeholder="Ism, telefon yoki vositachi bo'yicha qidirish" value="${e(P.q)}" autocomplete="off"></div>
   <div class="chips"><button class="chip ${P.c||P.k?'':'on'}" data-a="set" data-key="all" data-v="">Hammasi</button><button class="chip ${P.c==='qarz'?'on':''}" data-a="set" data-key="c" data-v="${P.c==='qarz'?'':'qarz'}">Qarzdorlar</button><button class="chip ${P.k==='yakka'?'on':''}" data-a="set" data-key="k" data-v="${P.k==='yakka'?'':'yakka'}">Bevosita</button><button class="chip ${P.k==='vosita'?'on':''}" data-a="set" data-key="k" data-v="${P.k==='vosita'?'':'vosita'}">Vositachi orqali</button></div>
-  <select class="in-s" data-f="s"><option value="qarz" ${s==='qarz'?'selected':''}>Qarz bo'yicha</option><option value="m2" ${s==='m2'?'selected':''}>Hajm bo'yicha</option><option value="nom" ${s==='nom'?'selected':''}>Nomi bo'yicha</option></select></div>
+  <select class="in-s" data-f="s"><option value="yangi" ${s==='yangi'?'selected':''}>Yangi qo'shilgan</option><option value="qarz" ${s==='qarz'?'selected':''}>Qarz bo'yicha</option><option value="m2" ${s==='m2'?'selected':''}>Hajm bo'yicha</option><option value="nom" ${s==='nom'?'selected':''}>Nomi bo'yicha</option></select></div>
  ${gk.length?`<h2 class="gh">Vositachilar orqali kelgan mijozlar</h2><div class="cg">${gk.map(gcard).join('')}</div>`:''}
  ${ind.length?`<h2 class="gh">Bevosita mijozlar</h2><div class="cg">${ind.map(card).join('')}</div>`:''}
  ${!gk.length&&!ind.length?empty('Mijoz topilmadi',newBtn('mij','Yangi mijoz')):''}`},
@@ -2245,15 +2245,24 @@ function saveLocal(){try{localStorage.setItem('ish-data',JSON.stringify(D))}catc
 function openGroup(n){
  const items=D.mij.filter(m=>kindOf(m)==='vosita'&&(m.via||respOf(m)||'—')===n).map(m=>({m,...cust(m.id)}));if(!items.length)return;M={drawer:'g'};
  const g=items.reduce((a,x)=>({m2:a.m2+x.m2,sm:a.sm+x.sm,pd:a.pd+x.pd,debt:a.debt+x.debt}),{m2:0,sm:0,pd:0,debt:0}),st=custState(g),pct=g.sm>0?Math.min(100,g.pd/g.sm*100):0;
- const rs=[...new Set(items.map(x=>respOf(x.m)).filter(Boolean))];items.sort((a,b)=>b.debt-a.debt);
+ const rs=[...new Set(items.map(x=>respOf(x.m)).filter(Boolean))];
+ const byNew=(a,b)=>(b.m.__u||'').localeCompare(a.m.__u||'');
+ const FILT={debt:{t:'Qarzdorlar',f:x=>x.debt>0.005},order:{t:'Buyurtma bergan mijozlar',f:x=>x.m2>0||x.sm>0},paid:{t:"To'lagan mijozlar",f:x=>x.pd>0.005}};
+ const card=x=>{const s2=custState(x),p2=x.sm>0?Math.min(100,x.pd/x.sm*100):0;return `<div class="gm" tabindex="0" data-a="cust" data-id="${e(x.m.id)}"><div class="av">${e(ini(x.m.name))}</div><div class="gb"><div class="gt"><b>${e(x.m.name)}</b><span class="pill ${s2.k}">${s2.v?s2.t+' '+f(s2.v):s2.t}</span></div><div class="gs">${f(x.m2)} m² · ${f(x.sm)} so'm · to'langan ${f(x.pd)}</div>${meter(p2,x.debt>0.005?'':'ok')}</div></div>`};
+ const block=(t,arr)=>`<h3 style="font-size:14px;margin:18px 0 8px">${t} (${arr.length})</h3><div class="gl">${arr.slice().sort(byNew).map(card).join('')}</div>`;
+ const sections=key=>key?block(FILT[key].t,items.filter(FILT[key].f)):[["Qarzdorlar",items.filter(x=>x.debt>0.005)],["Yangi buyurtmalar",items.filter(x=>x.debt<=0.005&&x.sm<=0)],["Hisobi yopilgan buyurtmalar",items.filter(x=>x.debt<=0.005&&x.sm>0)]].map(([t,arr])=>block(t,arr)).join('');
+ const dsc=(k,cls,label,big,sub)=>`<div class="ds ${cls}" data-gf="${k}" role="button" tabindex="0" style="cursor:pointer" title="${label} mijozlarini ko'rsatish">${label?`<small>${label}</small>`:''}${big}${sub}</div>`;
  openModal(shell(e(n)+' orqali',`<div class="dh"><div class="av lg gav">${e(ini(n))}</div><div><span class="kd vosita">Vositachi · ${items.length} ta mijoz</span><div class="mu" style="margin-top:4px">Mas'ul: ${e(rs.join(', ')||n)}</div></div></div>
-  <div class="dsum"><div class="ds ${st.k}"><small>${st.k==='ok'?"Jami ortiqcha to'lov":st.k==='er'?'Jami qarz':'Hisob holati'}</small><b class="num">${st.v?f(st.v)+'<i>so\'m</i>':st.t}</b><em>Barcha mijozlar bo'yicha</em></div>
-   <div class="ds"><small>Buyurtma bergan</small><b class="num">${f(g.m2)}<i>m²</i></b><em>${f(g.sm)} so'm</em></div>
-   <div class="ds"><small>To'lagan</small><b class="num ok">${f(g.pd)}<i>so'm</i></b><em>${f(pct)}% to'langan</em></div></div>
+  <div class="dsum">${dsc('debt',st.k,st.k==='ok'?"Jami ortiqcha to'lov":st.k==='er'?'Jami qarz':'Hisob holati',`<b class="num">${st.v?f(st.v)+'<i>so\'m</i>':st.t}</b>`,'<em>Barcha mijozlar bo\'yicha</em>')}
+   ${dsc('order','', 'Buyurtma bergan',`<b class="num">${f(g.m2)}<i>m²</i></b>`,`<em>${f(g.sm)} so'm</em>`)}
+   ${dsc('paid','', "To'lagan",`<b class="num ok">${f(g.pd)}<i>so'm</i></b>`,`<em>${f(pct)}% to'langan</em>`)}</div>
   ${meter(pct,'ok')}
   <div class="ft"><button class="btn p" data-a="new" data-k="mij" data-kind="vosita" data-via="${e(n)}">${ic('plus',16)}Shu vositachidan mijoz</button></div>
-  <h3 style="font-size:14px;margin:18px 0 8px">Mijozlar (${items.length})</h3>
-  <div class="gl">${items.map(x=>{const s2=custState(x),p2=x.sm>0?Math.min(100,x.pd/x.sm*100):0;return `<div class="gm" tabindex="0" data-a="cust" data-id="${e(x.m.id)}"><div class="av">${e(ini(x.m.name))}</div><div class="gb"><div class="gt"><b>${e(x.m.name)}</b><span class="pill ${s2.k}">${s2.v?s2.t+' '+f(s2.v):s2.t}</span></div><div class="gs">${f(x.m2)} m² · ${f(x.sm)} so'm · to'langan ${f(x.pd)}</div>${meter(p2,x.debt>0.005?'':'ok')}</div></div>`}).join('')}</div>`));
+  <div id="gl-list">${sections(null)}</div>`));
+ const sh=document.getElementById('sh');let cur=null;
+ sh.onclick=ev=>{const t=ev.target.closest&&ev.target.closest('[data-gf]');if(!t)return;const k=t.dataset.gf;cur=cur===k?null:k;
+  sh.querySelectorAll('[data-gf]').forEach(x=>{x.style.outline=x.dataset.gf===cur?'2px solid var(--ac)':''});
+  document.getElementById('gl-list').innerHTML=sections(cur)};
 }
 /* ---- customer card ---- */
 function openCust(id){const m=D.mij.find(x=>x.id===id);if(!m)return;try{M=null}catch(_){}closeModal&&closeModal();go("bz");BUY.openClient(id)}
