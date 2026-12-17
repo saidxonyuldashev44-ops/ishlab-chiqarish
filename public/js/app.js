@@ -1100,8 +1100,9 @@ function clientGroups(os){
     const tot=L.reduce((q,o)=>q+orderTotals(o).total,0), cash=L.reduce((q,o)=>q+((PM[o.id]||{}).cash||0),0), due=L.reduce((q,o)=>{const p=PM[o.id];return q+(p&&p.cash>0?p.due:0)},0), paid=L.reduce((q,o)=>{const p=PM[o.id];return q+(p&&p.cash>0?Math.min(p.paid,p.cash):0)},0);
     const st={}; L.forEach(o=>{const k=effSt(o);st[k]=(st[k]||0)+1});
     const last=L.reduce((q,o)=>(o.date||"")>q?(o.date||""):q,"");
-    return {cid,c,L,ids,tot,cash,due,paid,st,last};
-  }).sort((a,b)=>b.last.localeCompare(a.last));
+    const mx=L.reduce((q,o)=>Math.max(q,o.num||0),0);
+    return {cid,c,L,ids,tot,cash,due,paid,st,last,mx};
+  }).sort((a,b)=>(b.mx-a.mx)||b.last.localeCompare(a.last));
   return `<div class="cg">${arr.map(r=>`
     <button class="cc" data-client="${esc(r.cid)}" type="button">
       <header><span class="av">${esc(ini(r.c.name))}</span><div class="cn"><h3>${esc(r.c.name)}</h3>${viaOf(r.c)?`<span class="kd">${esc(viaOf(r.c))} orqali</span>`:`<span class="kd">Bevosita</span>`}</div><span class="gi">${r.L.length} ta buyurtma</span></header>
