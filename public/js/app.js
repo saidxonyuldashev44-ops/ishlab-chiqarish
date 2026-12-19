@@ -2386,7 +2386,7 @@ function openKard(kind){
     <div class="dsum"><div class="ds"><small>Jami xarajat</small><b class="num er">${f(tot)}<i>so'm</i></b><em>${L.length} ta yozuv · ${fd(xa)} – ${fd(xb)}</em></div></div>
     ${cats?`<h3 style="font-size:14px;margin:16px 0 8px">Turlar bo'yicha</h3>${cats}`:''}
     <h3 style="font-size:14px;margin:16px 0 8px">Yozuvlar</h3>${rows||'<div class="empty">Bu davrda xarajat yo\'q</div>'}`};
-  openModal(shell('Umumiy xarajatlar',`<div id="xar-box">${box()}</div>`));
+  openModal(shell('Umumiy xarajatlar',`<div id="xar-box" data-xpok="1">${box()}</div>`));
   const sh=document.getElementById('sh');
   sh.onclick=ev=>{const pb=ev.target.closest&&ev.target.closest('[data-xpr]');const go=ev.target.closest&&ev.target.closest('#xar-go');
    if(pb){const r=presetRange(pb.dataset.xpr);xa=r[0];xb=r[1]}
@@ -2730,7 +2730,7 @@ async function summaryPng(d){
    const sh=document.getElementById('sh');
    if(sh&&!document.getElementById('ov').hidden){
     const h=sh.querySelector('.sh-h');
-    if(h&&!h.querySelector('.xpb')&&!sh.querySelector('form,input,select,textarea,.kchoice')&&collect(sh).length>1){const x=h.querySelector('.x');x?x.insertAdjacentHTML('beforebegin',BTN):h.insertAdjacentHTML('beforeend',BTN)}}
+    if(h&&!h.querySelector('.xpb')&&(!sh.querySelector('form,input,select,textarea,.kchoice')||sh.querySelector('[data-xpok]'))&&collect(sh).length>1){const x=h.querySelector('.x');x?x.insertAdjacentHTML('beforebegin',BTN):h.insertAdjacentHTML('beforeend',BTN)}}
   }finally{busy=false}}
  const mo=new MutationObserver(()=>{clearTimeout(ensure.t);ensure.t=setTimeout(ensure,30)});
  const app=document.getElementById('app'),sh=document.getElementById('sh');
