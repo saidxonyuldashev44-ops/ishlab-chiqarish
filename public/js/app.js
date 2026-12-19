@@ -294,7 +294,12 @@ const mpill=k=>METH[k]?`<span class="pill n"><i class="lgd" style="background:va
 function methRows(mt,tot){return ['naqd','perechisleniya','karta','boshqa','_'].filter(k=>mt[k]).map(k=>`<div class="mrow"><span class="n"><i class="lgd" style="background:var(${MCOL[k]})"></i>${mlabel(k)} <small class="mu">${tot>0?f(mt[k]/tot*100)+'%':''}</small></span><b class="num">${f(mt[k])}</b><div class="mt" style="--c:var(${MCOL[k]})"><i style="width:${tot>0?mt[k]/tot*100:0}%"></i></div></div>`).join('')}
 function ordPay(){
  const L=BUY.summary().sort((a,b)=>a.num-b.num),M={},cred={};
- L.forEach(o=>{if(!o.cid||cred[o.cid]!=null)return;const un=D.tol.filter(x=>x.cust===o.cid&&!x.bz).reduce((q,x)=>q+(+x.amount||0),0),sm=D.ish.filter(x=>x.cust===o.cid).reduce((q,x)=>q+val(x),0);cred[o.cid]=Math.max(0,un-sm)});
+ L.forEach(o=>{if(!o.cid||cred[o.cid]!=null)return;
+  // mijozning ortiqcha to'lovi faqat o'zining keyingi (ishlab chiqarilmagan) buyurtmalariga yo'naltiriladi;
+  // ishlab chiqarilmagan buyurtmalarga bog'langan to'lovlar avvalo o'sha buyurtmaning o'ziga ketadi
+  const tl=D.tol.filter(x=>x.cust===o.cid).reduce((q,x)=>q+(+x.amount||0),0),sm=D.ish.filter(x=>x.cust===o.cid).reduce((q,x)=>q+val(x),0),
+   pl=L.filter(x=>x.cid===o.cid&&!D.ish.some(i=>i.bz===x.id)).reduce((q,x)=>q+D.tol.filter(t=>t.bz===x.id).reduce((z,t)=>z+(+t.amount||0),0),0);
+  cred[o.cid]=Math.max(0,tl-sm-pl)});
  L.forEach(o=>{const inIsh=D.ish.some(x=>x.bz===o.id),linked=D.tol.filter(x=>x.bz===o.id).reduce((q,x)=>q+(+x.amount||0),0);let paid=linked;
   if(!inIsh&&o.cash>0&&o.cid&&cred[o.cid]>0){const t=Math.min(cred[o.cid],Math.max(0,o.cash-linked));paid+=t;cred[o.cid]-=t}
   M[o.id]={...o,inIsh,paid,due:o.cash>0?Math.max(0,o.cash-paid):0}});
