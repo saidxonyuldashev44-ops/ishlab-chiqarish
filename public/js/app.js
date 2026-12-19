@@ -326,7 +326,8 @@ bosh(){
  const cmpT=(c,p)=>{if(!Pv||!(p>0))return '';const d=(c-p)/p*100;return `<div class="ks cmp ${d>=0?'ok':'er'}">${ic(d>=0?'up':'down',14)}${d>=0?'+':''}${f(d)}% · ${e(R.what)} shu muddati`+'</div>'};
  const deb=D.mij.map(m=>({m,...cust(m.id)})).filter(x=>x.debt>0.005).sort((x,y)=>y.debt-x.debt);
  const ages=Object.fromEntries(deb.map(x=>[x.m.id,debtAge(x.m.id)])),old30=deb.reduce((q,x)=>q+ages[x.m.id].over,0),old30n=deb.filter(x=>ages[x.m.id].over>0.5).length;
- const ovTot=D.mij.reduce((q,m)=>q+Math.max(0,-cust(m.id).debt),0),debTot=deb.reduce((q,x)=>q+x.debt,0),mxd=deb.length?deb[0].debt:1;
+ const PO=pendOrd().L;
+ const ovTot=D.mij.reduce((q,m)=>{const s=Math.max(0,-cust(m.id).debt),ap=PO.filter(o=>o.cid===m.id&&o.cash>0).reduce((z,o)=>z+Math.min(o.paid||0,o.cash),0);return q+Math.max(0,s-ap)},0),debTot=deb.reduce((q,x)=>q+x.debt,0),mxd=deb.length?deb[0].debt:1;
  const ci=curP(),pi=KP.t==='oy'&&pIdx(R.from)>=0?pIdx(R.from):ci,P=planInfo(pi);
  const ser=series(F.from,F.to,F.grp),tot=ser.reduce((q,x)=>q+x.v,0);
  const stTot=keys.reduce((q,k)=>q+st[k],0),stMax=Math.max(getThr()*2,...keys.map(k=>st[k]),1);
