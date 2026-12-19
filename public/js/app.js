@@ -368,6 +368,9 @@ bosh(){
    <div class="kc clk" tabindex="0" role="button" title="Foyda sahifasiga o'tish" data-a="go" data-v="foy"><div class="kt"><small>Foyda</small><span class="ki">${ic('foy')}</span></div>${PF?`<div class="kv ${PF.v<0?'er':'ok'}">${f(Math.round(PF.v))}</div><div class="ks">so'm · ${e(PF.lab)}${PF.k?' · rent. '+f(PF.v/PF.k*100)+'%':''}</div>${PF.pv!=null&&PF.pv!==0?`<div class="ks cmp ${PF.v>=PF.pv?'ok':'er'}">${ic(PF.v>=PF.pv?'up':'down',14)}${f(Math.round(PF.v-PF.pv))} so'm o'tgan oyga nisbatan</div>`:''}${PF.note?`<div class="ks">${e(PF.note)}</div>`:''}`:`<div class="kv">—</div><div class="ks">Hisob 2026-sentabrdan boshlanadi, bu davr uchun foyda yo'q</div>`}</div>
   </div></section>
 
+ <section class="sec" id="s-xar">${sh('xs','Umumiy xarajatlar')}
+  <div class="card pr" id="xar-inline">${xarBody(R)}</div></section>
+
  <section class="sec" id="s-din">${sh('d','Ishlab chiqarish dinamikasi',`Jami: <b class="num">${f(tot)} m²</b>`)}
   <div class="card"><div class="tb"><div class="seg">${seg('grp','kun','Kun',F.grp==='kun')}${seg('grp','hafta','Hafta',F.grp==='hafta')}${seg('grp','oy','Oy',F.grp==='oy')}</div>
    <span class="mu">Davr: ${fd(F.from)} – ${fd(F.to)} (yuqoridagi davr tanlagich bo'yicha)</span></div>
@@ -2366,6 +2369,20 @@ function openFmon(i){
  <div class="ft"><button class="btn p" data-a="new" data-k="ish">${ic('plus',16)}Yangi ish</button><button class="btn p" data-a="new" data-k="xar">${ic('plus',16)}Yangi xarajat</button></div>
  ${H('Ishlar · bosib tahrirlang')}<div class="list" style="box-shadow:none">${I.map(ishRow).join('')||empty("Bu oyda ish yo'q")}</div>
  ${H('Xarajatlar · bosib tahrirlang')}<div class="list" style="box-shadow:none">${X.map(xr).join('')||empty("Bu oyda xarajat yo'q")}</div>`))}
+let XPI=null;
+function xarPreset(p){const t=today();if(p==='hafta'){const st=weekStart(t);return [st,addD(st,6)]}if(p==='oy')return [t.slice(0,8)+'01',t];if(p==='yil')return [t.slice(0,4)+'-01-01',t];let mn=t;D.xar.forEach(x=>{if(x.date&&x.date<mn)mn=x.date});return [mn,t]}
+function xarBody(R){
+ const r=XPI||{a:R.from,b:R.effTo},L=desc(D.xar.filter(x=>x.date>=r.a&&x.date<=r.b)),tot=sum(L,'amount'),by={};
+ L.forEach(x=>{const k=x.type||'boshqa';by[k]=(by[k]||0)+(+x.amount||0)});
+ const seg=[['hafta','Hafta'],['oy','Oy'],['yil','Yil'],['hammasi','Hammasi']].map(([v,l])=>`<button type="button" data-a="xarp" data-v="${v}">${l}</button>`).join('');
+ const cats=Object.keys(by).sort((p,q)=>by[q]-by[p]).map(k=>`<div class="mrow"><span class="n">${e(CATS[k]||k)}</span><b class="num">${f(by[k])}</b><div class="mt"><i style="width:${tot>0?by[k]/tot*100:0}%"></i></div></div>`).join('');
+ const rows=L.map(x=>`<div class="row"><div class="l"><div class="t">${e(CATS[x.type]||x.type||'—')}${x.sup?' · '+e(x.sup):''}</div><div class="s">${fd(x.date)}${x.note?' · '+e(x.note):''}</div></div><div class="a"><div class="t er">${f(x.amount)}</div><div class="s">so'm</div></div></div>`).join('');
+ return `<div class="seg" style="margin-bottom:10px"><button type="button" data-a="xarp" data-v="asosiy"${XPI?'':' class="on"'}>Asosiy davr</button>${seg}</div>
+  <div class="dt" style="margin-bottom:12px"><label>Dan<input type="date" id="xi-f" value="${r.a}"></label><label>Gacha<input type="date" id="xi-t" value="${r.b}"></label><button type="button" class="btn s p" data-a="xarg">Ko'rsatish</button></div>
+  <div class="dsum"><div class="ds"><small>Jami xarajat</small><b class="num er">${f(tot)}<i>so'm</i></b><em>${L.length} ta yozuv · ${fd(r.a)} – ${fd(r.b)}</em></div></div>
+  ${cats?`<h3 style="font-size:14px;margin:16px 0 8px">Turlar bo'yicha</h3>${cats}`:''}
+  <h3 style="font-size:14px;margin:16px 0 8px">Yozuvlar</h3><div style="max-height:380px;overflow:auto">${rows||'<div class="empty">Bu davrda xarajat yo\'q</div>'}</div>`}
+function renderXar(){const el=document.getElementById('xar-inline');if(el)el.innerHTML=xarBody(kRange())}
 function openKard(kind){
  const R=kRange(),a=R.from,b=R.effTo,H=t=>`<h3 style="font-size:14px;margin:18px 0 8px">${t}</h3>`;
  if(kind==='ish'){const L=desc(D.ish.filter(x=>x.date>=a&&x.date<=b)),m2=sum(L,'m2'),sm=L.reduce((s,x)=>s+val(x),0);
@@ -2376,7 +2393,7 @@ function openKard(kind){
   <div class="ft"><button class="btn p" data-a="new" data-k="tol">${ic('plus',16)}To'lov qabul qilish</button><button class="btn g" data-a="go" data-v="tol">To'lovlar bo'limi</button></div>${H("To'lovlar · bosib tahrirlang")}<div class="list" style="box-shadow:none">${L.map(tolRow).join('')||empty("Bu davrda to'lov yo'q")}</div>`))}
  else if(kind==='xar'){
   let xa=a,xb=b;
-  const presetRange=p=>{const t=today();if(p==='hafta'){const st=weekStart(t);return [st,addD(st,6)]}if(p==='oy')return [t.slice(0,8)+'01',t];if(p==='yil')return [t.slice(0,4)+'-01-01',t];let mn=t;D.xar.forEach(x=>{if(x.date&&x.date<mn)mn=x.date});return [mn,t]};
+  const presetRange=xarPreset;
   const box=()=>{const L=desc(D.xar.filter(x=>x.date>=xa&&x.date<=xb)),tot=sum(L,'amount'),by={};L.forEach(x=>{const k=x.type||'boshqa';by[k]=(by[k]||0)+(+x.amount||0)});
    const seg=[['hafta','Hafta'],['oy','Oy'],['yil','Yil'],['hammasi','Hammasi']].map(([v,l])=>`<button type="button" data-xpr="${v}">${l}</button>`).join('');
    const cats=Object.keys(by).sort((p,q)=>by[q]-by[p]).map(k=>`<div class="mrow"><span class="n">${e(CATS[k]||k)}</span><b class="num">${f(by[k])}</b><div class="mt"><i style="width:${tot>0?by[k]/tot*100:0}%"></i></div></div>`).join('');
@@ -2416,6 +2433,8 @@ document.addEventListener('click',ev=>{
  else if(a==='yop')yopOy(+d.mon,d.v)
  else if(a==='gotab'){closeModal();go('tabel')}
  else if(a==='kpt'){const R0=kRange();KP.t=d.v;F.gu=false;if(d.v==='davr'){KP.f=R0.from;KP.e=R0.effTo}else KP.a=today();render()}
+ else if(a==='xarp'){if(d.v==='asosiy')XPI=null;else{const r=xarPreset(d.v);XPI={a:r[0],b:r[1]}}renderXar()}
+ else if(a==='xarg'){const f1=document.getElementById('xi-f').value,t1=document.getElementById('xi-t').value;if(f1&&t1){XPI={a:f1<=t1?f1:t1,b:f1<=t1?t1:f1};renderXar()}}
  else if(a==='kpn'){const n=+d.v,y=+KP.a.slice(0,4),m=+KP.a.slice(5,7);F.gu=false;
   if(KP.t==='hafta')KP.a=addD(weekStart(KP.a),7*n);else if(KP.t==='yil')KP.a=(y+n)+'-'+KP.a.slice(5,7)+'-01';else{const t2=y*12+m-1+n;KP.a=Math.floor(t2/12)+'-'+pad(t2%12+1)+'-01'}
   if(KP.a>today())KP.a=today();render()}
