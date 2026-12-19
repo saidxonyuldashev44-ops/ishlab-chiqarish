@@ -78,12 +78,15 @@ module.exports = {
     let n = 0;
     db.transaction(() => {
       if (replace) db.exec('DELETE FROM docs');
+      const setTime = db.prepare('UPDATE docs SET updated_at = ? WHERE collection = ? AND id = ?');
       for (const [col, docs] of Object.entries(obj || {})) {
         const entries = Array.isArray(docs) ? docs.map((d) => [d.id, d]) : Object.entries(docs || {});
         for (const [id, data] of entries) {
           if (!id) continue;
-          const { id: _drop, ...rest } = data || {};
+          // _updatedAt: eksportdagi oxirgi o'zgartirilgan vaqt (saqlanadi, tartib buzilmasin)
+          const { id: _drop, _updatedAt, ...rest } = data || {};
           q.upsert.run(col, String(id), JSON.stringify(rest));
+          if (_updatedAt) setTime.run(String(_updatedAt), col, String(id));
           n++;
         }
       }
