@@ -898,6 +898,7 @@ function calc(it, cf){
 const CONN_TYPES = {shina:"Flanesli (shina + ugolok)", reech:"Flanessiz (reyka)"};
 const hasFlange = o => o.conn!=="reech";
 function orderTotals(o){
+  if(!(o.items||[]).length&&o.id){const L=(D.ish||[]).filter(x=>x.bz===o.id);if(L.length){const b={};L.forEach(x=>{const t=nz(x.sheet)||0.5;b[t]=(b[t]||0)+(+x.m2||0)});const a=Object.values(b).reduce((s,v)=>s+v,0);return {area:a,gross:a,byT:b,surT:{},flange:0,corners:0,pcs:0,errs:0,kg:Object.entries(b).reduce((s,[t,v])=>s+v*Number(t)*7.85,0),w:1,surM:0,surA:0,total:a,fromIsh:true}}}
   const cf = Object.assign({},DEF_COEF,o.coef||{}); const fl = hasFlange(o);
   const byT = {}, flT = {}; let area=0, flange=0, corners=0, pcs=0, errs=0, flAll=0;
   (o.items||[]).forEach(it=>{
