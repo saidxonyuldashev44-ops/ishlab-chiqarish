@@ -657,3 +657,21 @@ table.items tr.err td.area{color:var(--er);font-weight:500;font-size:12.5px;whit
 .pgb small{font-weight:400;color:var(--mu);font-size:12px;margin-left:2px}
 .pgb:hover,.crumbs .bkb:hover{background:var(--acs);color:var(--ac)}
 .crumbs .bkb{margin-right:8px;padding:0 14px 0 8px}
+
+/* Sahifa sarlavhasi: sarlavha | qidiruv | tugmalar — bir chiziqda */
+.ph{align-items:center;gap:10px 14px}
+.ph>div:first-child{flex:1 1 150px;min-width:0}
+.ph .srch.hs{flex:1 1 190px;max-width:300px;min-width:150px;margin:0}
+.ph .acts{flex:0 0 auto;flex-wrap:nowrap;align-items:center;margin-left:auto}
+.ph .acts .btn{white-space:nowrap}
+.xpb{flex-wrap:nowrap}
+@media(max-width:640px){.ph .srch.hs{flex:1 1 100%;max-width:none;order:2}.ph .acts{order:3;max-width:100%;overflow-x:auto;margin-left:0;gap:6px}}
+@media(max-width:480px){.ph .acts .btn:not(.g) svg{display:none}.ph .acts .btn:not(.g){padding-left:12px;padding-right:12px}.ph .acts .xpb{margin-right:0}}
+/* umumiy qidiruv natijalari */
+.gqp{position:fixed;z-index:60;max-height:min(70vh,540px);overflow:auto;background:var(--sf);border:1px solid var(--bd2);border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.24);padding:6px}
+.gqp[hidden]{display:none}
+.gqh{display:flex;justify-content:space-between;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);padding:8px 10px 4px}
+.gqi{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;border:0;background:none;text-align:left;padding:8px 10px;border-radius:10px;cursor:pointer;color:var(--tx);font:inherit}
+.gqi:hover,.gqi:focus-visible{background:var(--acs)}
+.gqi b{font-size:14px;font-weight:600}.gqi small{color:var(--mu);font-size:12.5px}
+.gqm,.gqe{color:var(--mu);font-size:12.5px;padding:6px 10px}

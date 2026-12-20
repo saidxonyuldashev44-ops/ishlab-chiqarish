@@ -226,7 +226,10 @@ function debtAge(id){const L=D.ish.filter(x=>x.cust===id).sort((a,b)=>String(a.d
  for(const x of L){const v=val(x);if(rem>=v-0.5){rem-=v;continue}const part=v-rem;rem=0;if(old===null)old=x.date;debt+=part;if(dayDiff(x.date,today())>30)over+=part}
  return {debt,over,old,days:old?Math.max(0,dayDiff(old,today())):0}}
 /* ---- small view helpers ---- */
-const ph=(t,s,a)=>`<div class="ph"><div><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div><div class="acts">${a||''}</div></div>`;
+let GQ='';
+const gsearch=()=>`<div class="srch hs">${ic('search')}<input type="search" data-gq="1" placeholder="Qidirish…" title="Mijoz, buyurtma, ish, to'lov va xarajatlar bo'yicha qidirish" value="${e(GQ)}" autocomplete="off" aria-label="Umumiy qidiruv"></div>`;
+const hq=(P,pl)=>`<div class="srch hs">${ic('search')}<input type="search" data-f="q" placeholder="${pl}" value="${e(P.q)}" autocomplete="off" aria-label="Qidirish"></div>`;
+const ph=(t,s,a,q)=>`<div class="ph"><div class="pt"><h1>${t}</h1>${s?`<p>${s}</p>`:''}</div>${q===undefined?gsearch():q}<div class="acts">${a||''}</div></div>`;
 const KI=[[/tushgan|to'lov|to'langan/i,'tol'],[/foyda|rentab|zarar/i,'foy'],[/qarz|mijoz|olinishi/i,'mij'],[/tunuka|qoldiq|ombor|list|kelgan|chiqim|sarf/i,'lst'],[/xarajat|xarid/i,'xar'],[/narx/i,'hisob'],[/sotil|sotuv|summa|hajm|kanal|yozuv/i,'ish']];
 const kpi=(l,v,cls,sub,icn)=>{const k=icn||(KI.find(([r])=>r.test(l))||[0,'bosh'])[1];return `<div class="kc"><div class="kt"><small>${l}</small><span class="ki">${ic(k)}</span></div><div class="kv num ${cls||''}">${v}</div>${sub?`<div class="ks">${sub}</div>`:''}</div>`};
 const newBtn=(k,label,extra)=>`<button class="btn p" data-a="new" data-k="${k}" ${extra||''}>${ic('plus',18)}${label}</button>`;
@@ -234,7 +237,7 @@ const dbadge=d=>d&&d.length>=10?`<div class="dbg"><b>${d.slice(8,10)}</b><span>$
 const meter=(p,c)=>`<div class="mt ${c||''}"><i style="width:${Math.max(0,Math.min(100,p))}%"></i></div>`;
 const empty=(t,b)=>`<div class="empty"><div>${t}</div>${b||''}</div>`;
 const moLbl=m=>MF[+m.slice(5,7)-1]+' '+m.slice(0,4);
-const toolbar=(P,months,ph_)=>`<div class="tb"><div class="srch">${ic('search')}<input type="search" data-f="q" placeholder="${ph_}" value="${e(P.q)}" autocomplete="off"></div><select class="in-s" data-f="mo"><option value="">Barcha oylar</option>${months.map(m=>`<option value="${m}" ${P.mo===m?'selected':''}>${moLbl(m)}</option>`).join('')}</select></div>`;
+const toolbar=(P,months,ph_)=>`<div class="tb"><select class="in-s" data-f="mo"><option value="">Barcha oylar</option>${months.map(m=>`<option value="${m}" ${P.mo===m?'selected':''}>${moLbl(m)}</option>`).join('')}</select></div>`;
 const moreBtn=(n)=>n>F.lim?`<button class="btn more" data-a="more">Yana ko'rsatish (${n-F.lim})</button>`:'';
 function clientFin(id){const PM=ordPay(),cu=cust(id),mine=Object.values(PM).filter(x=>x.cid===id);const exp=cu.sm+mine.filter(x=>!x.inIsh).reduce((q,x)=>q+x.cash,0),bal=exp-cu.pd;return{exp,pd:cu.pd,bal,pct:exp>0?Math.min(100,cu.pd/exp*100):0}}
 function finStrip(id){const F_=clientFin(id),b=F_.bal,n=v=>f(Math.round(v*100)/100);
@@ -413,14 +416,14 @@ bosh(){
    ${deb.length>10?`<button class="btn g more" data-a="go" data-v="mij">Barcha mijozlar</button>`:''}</div></section>`},
 ish(){const P=pgf(),all=filt(D.ish,P,x=>[cname(x.cust),x.sheet,x.price].join(' ')),
  m2=sum(all,'m2'),sm=all.reduce((s,x)=>s+val(x),0);
- return `${ph('Ishlab chiqarish','Mijozlar uchun tayyorlangan kanallar',newBtn('ish','Yangi ish'))}
+ return `${ph('Ishlab chiqarish','Mijozlar uchun tayyorlangan kanallar',newBtn('ish','Yangi ish'),hq(P,'Mijoz yoki qalinlik bo\'yicha qidirish'))}
  ${toolbar(P,monthsOf(D.ish),'Mijoz yoki qalinlik bo\'yicha qidirish')}
  ${ishGroups(all.slice(0,F.lim))||empty('Yozuv topilmadi',newBtn('ish','Yangi ish'))}${moreBtn(all.length)}`},
 
 tol(){const P=pgf(),base=filt(D.tol,P,x=>[cname(x.cust),x.note,mlabel(x.method)].join(' ')),all=P.m?base.filter(x=>(METH[x.method]?x.method:'_')===P.m):base,sm=D.ish.reduce((s,x)=>s+val(x),0),pd=sum(D.tol,'amount');
  const mt={};base.forEach(x=>{const k=METH[x.method]?x.method:'_';mt[k]=(mt[k]||0)+(+x.amount||0)});const bt=sum(base,'amount');
  const chip=(v,l)=>`<button class="chip ${(P.m||'')===v?'on':''}" data-a="set" data-key="m" data-v="${v}">${l}</button>`;
- return `${ph("To'lovlar",'Mijozlardan tushgan pul',newBtn('tol',"To'lov qabul qilish"))}
+ return `${ph("To'lovlar",'Mijozlardan tushgan pul',newBtn('tol',"To'lov qabul qilish"),hq(P,"Mijoz, izoh yoki usul bo'yicha qidirish"))}
  <div class="kp c3" style="margin-bottom:12px">${kpi('Jami tushgan',f(pd),'ok')}${kpi('Jami ish summasi',f(sm))}${kpi('Olinishi kerak',f(sm-pd),sm-pd>0.005?'er':'')}</div>
  ${bt>0?`<div class="card" style="margin-bottom:12px"><h2>To'lov usullari bo'yicha</h2><p class="sub">Tanlangan ro'yxat bo'yicha: ${f(bt)} so'm</p>${methRows(mt,bt)}</div>`:''}
  ${toolbar(P,monthsOf(D.tol),"Mijoz, izoh yoki usul bo'yicha qidirish")}
@@ -453,9 +456,9 @@ mij(){const P=pgf();let a=D.mij.map(m=>({m,...cust(m.id)}));
  const ind=a.filter(x=>kindOf(x.m)!=='vosita'),grp={};
  a.filter(x=>kindOf(x.m)==='vosita').forEach(x=>{const n=x.m.via||respOf(x.m)||'—';const g=grp[n]=grp[n]||{items:[],m2:0,sm:0,pd:0,debt:0};g.items.push(x);g.m2+=x.m2;g.sm+=x.sm;g.pd+=x.pd;g.debt+=x.debt});
  const gk=Object.keys(grp).sort((x,y)=>(s==='nom'?x.localeCompare(y):s==='m2'?grp[y].m2-grp[x].m2:grp[y].debt-grp[x].debt));
- return `${ph('Mijozlar',D.mij.length+' ta mijoz'+(gk.length?` · ${gk.length} ta vositachi`:''),newBtn('mij','Yangi mijoz'))}
+ return `${ph('Mijozlar',D.mij.length+' ta mijoz'+(gk.length?` · ${gk.length} ta vositachi`:''),newBtn('mij','Yangi mijoz'),hq(P,"Ism, telefon yoki vositachi bo'yicha qidirish"))}
  <div class="kp k4" style="margin-bottom:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${kpi('Mijozlar',D.mij.length,'',`${ind.length} bevosita · ${a.length-ind.length} vositachi orqali`)}${kpi("Jami to'lanishi kerak",f(a.reduce((q,x)=>q+x.sm,0)),'',f(a.reduce((q,x)=>q+x.m2,0))+' m² bo\'yicha')}${kpi("Jami to'langan",f(a.reduce((q,x)=>q+x.pd,0)),'ok')}${kpi('Jami qarz',f(dt),dt>0?'er':'',nd+' ta qarzdor')}${kpi("Ortiqcha to'lov",f(ov),ov>0?'ok':'','mijozlarning bizdagi puli','tol')}</div>
- <div class="tb"><div class="srch">${ic('search')}<input type="search" data-f="q" placeholder="Ism, telefon yoki vositachi bo'yicha qidirish" value="${e(P.q)}" autocomplete="off"></div>
+ <div class="tb">
   <div class="chips"><button class="chip ${P.c||P.k?'':'on'}" data-a="set" data-key="all" data-v="">Hammasi</button><button class="chip ${P.c==='qarz'?'on':''}" data-a="set" data-key="c" data-v="${P.c==='qarz'?'':'qarz'}">Qarzdorlar</button><button class="chip ${P.k==='yakka'?'on':''}" data-a="set" data-key="k" data-v="${P.k==='yakka'?'':'yakka'}">Bevosita</button><button class="chip ${P.k==='vosita'?'on':''}" data-a="set" data-key="k" data-v="${P.k==='vosita'?'':'vosita'}">Vositachi orqali</button></div>
   <select class="in-s" data-f="s"><option value="yangi" ${s==='yangi'?'selected':''}>Yangi qo'shilgan</option><option value="qarz" ${s==='qarz'?'selected':''}>Qarz bo'yicha</option><option value="m2" ${s==='m2'?'selected':''}>Hajm bo'yicha</option><option value="nom" ${s==='nom'?'selected':''}>Nomi bo'yicha</option></select></div>
  ${gk.length?`<h2 class="gh">Vositachilar orqali kelgan mijozlar</h2><div class="cg">${gk.map(gcard).join('')}</div>`:''}
@@ -467,9 +470,8 @@ xar(){const P=pgf(),per=F.xp===''||F.xp==null?null:+F.xp,cur=Math.max(pIdx(today
  const tot={};xs.forEach(x=>{const c=x.type||'boshqa';tot[c]=(tot[c]||0)+(+x.amount||0)});const all=sum(xs,'amount'),cats=Object.keys(CATS).filter(c=>tot[c]);
  let ls=desc(xs);if(P.c)ls=ls.filter(x=>(x.type||'boshqa')===P.c);
  if(P.q){const q=P.q.toLowerCase();ls=ls.filter(x=>[x.sup,x.note,CATS[x.type],x.sheet].join(' ').toLowerCase().includes(q))}
- return `${ph('Xarajatlar','Tunuka xaridi, ish haqi, kommunal va boshqa',newBtn('xar','Yangi xarajat'))}
- <div class="tb"><select class="in-s" data-f="xp"><option value="">Barcha davrlar</option>${Array.from({length:cur+1},(_,i)=>`<option value="${i}" ${per===i?'selected':''}>${pLbl(i)}</option>`).join('')}</select>
-  <div class="srch">${ic('search')}<input type="search" data-f="q" placeholder="Qidirish" value="${e(P.q)}" autocomplete="off"></div></div>
+ return `${ph('Xarajatlar','Tunuka xaridi, ish haqi, kommunal va boshqa',newBtn('xar','Yangi xarajat'),hq(P,'Qidirish: yetkazuvchi, izoh, tur'))}
+ <div class="tb"><select class="in-s" data-f="xp"><option value="">Barcha davrlar</option>${Array.from({length:cur+1},(_,i)=>`<option value="${i}" ${per===i?'selected':''}>${pLbl(i)}</option>`).join('')}</select></div>
  <div class="sech"><h2>Turlar bo'yicha</h2><span>Jami: <b class="num">${f(all)}</b> so'm</span></div>
  ${cats.length?`<div class="cg" style="margin-bottom:16px">${cats.map(c=>xcard(c,xs,all,per)).join('')}</div>`:empty("Bu davrda xarajat yo'q")}
  <div class="sech"><h2>Barcha yozuvlar</h2></div>
@@ -652,7 +654,7 @@ V.ai=function(){
  const act=D=>D?D.go?`<button class="btn s" data-a="go" data-v="${D.k}">${D.t}</button>`:`<button class="btn s" data-a="${D.c?'cust':'new'}" ${D.c?`data-id="${e(D.c)}"`:`data-k="${D.k}" ${D.per!=null?`data-per="${D.per}"`:''} ${D.type?`data-type="${D.type}"`:''}`}>${D.t}</button>`:'';
  const top3=A.I.filter(x=>x.l==='er'||x.l==='wa').slice(0,3);
  const mx=Math.max(1,...A.age.map(x=>x.v)),sm=A.sm||1;
- return `<div class="ph"><div><h1>AI tahlil</h1><p>Kompaniya ma'lumotlari asosida avtomatik xulosa, prognoz va tavsiyalar</p></div><div class="acts"><span class="pill n">${e(pLbl(A.ci))}</span></div></div>
+ return `<div class="ph"><div class="pt"><h1>AI tahlil</h1><p>Kompaniya ma'lumotlari asosida avtomatik xulosa, prognoz va tavsiyalar</p></div>${gsearch()}<div class="acts"><span class="pill n">${e(pLbl(A.ci))}</span></div></div>
  <section class="sec">${sh('Biznes salomatligi',`${f(A.score)} / 100`)}
   <div class="aihero"><div class="aisc ${sl[1]}"><div class="aibig num">${A.score}</div><small>/ 100</small><span class="pill ${sl[1]}">${sl[0]}</span></div>
   <div class="aibd">${Object.keys(labs).map(k=>`<div class="aib"><div class="aibl"><span>${ic(labs[k][1],15)}${labs[k][0]}</span><b class="num">${A.sc[k]}</b></div>${meter(A.sc[k],A.sc[k]>=70?'ok':A.sc[k]>=40?'wa':'er')}</div>`).join('')}</div></div></section>
@@ -935,6 +937,7 @@ function ordCash(o,t){
 /* ===== /HISOB-KITOB ===== */
 
 const IC={
+chev:'<path d="m14.5 6-6 6 6 6"/>',
 mij:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.6 14.4c2 .8 3.4 2.7 3.4 5.6"/>',
 lst:'<path d="M7 3h8l4 4v14H7z"/><path d="M15 3v4h4M10 12h6M10 16h6"/>',
 soz:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -1028,7 +1031,8 @@ function viewClients(){
   const list=S.clients.filter(c=>!q||[c.name,c.phone,c.region,c.note].join(" ").toLowerCase().includes(q))
     .map(c=>({c,t:clientTotals(c.id)})).sort((x,y)=>(y.t.last||"").localeCompare(x.t.last||"")||x.c.name.localeCompare(y.c.name));
   const w=nz(S.coef.waste);
-  let h=`<div class="ph"><div><h1>Mijozlar</h1><p>Har bir mijoz kartochkasida uning buyurtma listlari va tayyorlangan hajm.</p></div>
+  let h=`<div class="ph"><div class="pt"><h1>Mijozlar</h1><p>Mijoz kartochkalari va ularning buyurtmalari</p></div>
+    <label class="srch hs">${ic("search")}<input id="q" type="search" placeholder="Ism, telefon yoki hudud" value="${esc(S.q)}" aria-label="Mijoz qidirish"></label>
     <div class="acts"><button class="btn p" id="new-client" ${S.canWrite?"":"disabled"}>${ic("plus")}Yangi mijoz</button></div></div>
   <div class="kgrid">
     <div class="card hero"><small>Jami tayyorlanadigan tunka</small><div class="big">${f2(total)}<span>m²</span></div>
@@ -1038,7 +1042,7 @@ function viewClients(){
     <div class="kc"><div class="kt"><small>Jarayonda</small><span class="ki">${ic("ish")}</span></div><div class="kv">${active}</div><div class="ks">yangi va ishlab chiqarishda</div></div>
     <div class="kc"><div class="kt"><small>O'rtacha list</small><span class="ki">${ic("fl")}</span></div><div class="kv">${f2(S.orders.length?total/S.orders.length:0)}<span class="u">m²</span></div><div class="ks">bitta buyurtma hajmi</div></div>
   </div>
-  <div class="sech"><h2>Mijoz kartochkalari</h2><label class="srch">${ic("search")}<input id="q" type="search" placeholder="Ism, telefon yoki hudud" value="${esc(S.q)}" aria-label="Mijoz qidirish"></label></div>`;
+  <div class="sech"><h2>Mijoz kartochkalari</h2></div>`;
   if(!ready) h+=`<div class="empty"><b>Yuklanmoqda…</b></div>`;
   else if(!S.clients.length) h+=`<div class="card empty"><b>Hali mijoz yo'q</b><span>Mijoz kartochkasini yarating, so'ng uning ichida buyurtma listini to'ldiring.</span>${S.canWrite?`<button class="btn p" id="new-client2">${ic("plus")}Yangi mijoz</button>`:""}</div>`;
   else if(!list.length) h+=`<div class="empty">"${esc(S.q)}" bo'yicha mijoz topilmadi.</div>`;
@@ -1095,9 +1099,9 @@ function viewClient(){
   const os=ordersOf(c.id), t=clientTotals(c.id), w=nz(S.coef.waste);
   const tk=Object.keys(t.byT).sort((a,b)=>a-b);
   let h=`<div class="crumbs"><button class="bkb" data-go="${S.fromOrders?"orders":"clients"}" title="Orqaga">${ic("chev",16)}Orqaga</button><button data-go="clients">Mijozlar</button>›<span>${esc(c.name)}</span></div>
-  <div class="ph"><div style="display:flex;gap:14px;align-items:center"><span class="av lg">${esc(ini(c.name))}</span><div><h1>${esc(c.name)}</h1>
+  <div class="ph"><div class="pt" style="display:flex;gap:14px;align-items:center"><span class="av lg">${esc(ini(c.name))}</span><div><h1>${esc(c.name)}</h1>
     <p>${[c.region,c.phone,c.note].filter(Boolean).map(esc).join(" · ")||"Qo'shimcha ma'lumot kiritilmagan"}</p></div></div>
-    <div class="acts"><button class="btn" id="edit-client" ${S.canWrite?"":"disabled"}>${ic("edit")}Tahrirlash</button>
+    ${gsearch()}<div class="acts"><button class="btn" id="edit-client" ${S.canWrite?"":"disabled"}>${ic("edit")}Tahrirlash</button>
     <button class="btn p" id="new-order" ${S.canWrite?"":"disabled"}>${ic("plus")}Yangi buyurtma listi</button></div></div>
   ${clientPanel(c,os,t,w,tk)}`;
   if(S.canWrite) h+=`<div class="danger-zone">${S.confirm&&S.confirm.kind==="delClient"
@@ -1143,10 +1147,11 @@ function viewOrders(){
   if(S.fv) os=os.filter(o=>{const c=clientById(o.clientId);return S.fv==="__own"?!viaOf(c):viaOf(c)===S.fv});
   if(S.fs) os=os.filter(o=>effSt(o)===S.fs); if(S.fc) os=os.filter(o=>o.clientId===S.fc);
   if(S.ff) os=os.filter(o=>(o.date||"")>=S.ff); if(S.ft) os=os.filter(o=>(o.date||"")<=S.ft);
-  let h=`<div class="ph"><div><h1>Buyurtmalar</h1><p>Mijoz buyurtmalarini hisoblash: tunka m², og'irlik, ishlab chiqarish Excel fayli va tijorat taklifi (KP). Jami ${f2(area)} m².</p></div>
+  let h=`<div class="ph"><div class="pt"><h1>Buyurtmalar</h1><p>Hisoblash, Excel va KP · jami ${f2(area)} m²</p></div>
+    <label class="srch hs">${ic("search")}<input id="q" type="search" placeholder="ID, mijoz yoki obyekt" value="${esc(S.q)}" aria-label="Buyurtma qidirish"></label>
     <div class="acts"><button class="btn p" id="new-order" ${S.canWrite?"":"disabled"}>${ic("plus")}Yangi buyurtma</button></div></div>`;
   const by={}; STATUSES.forEach(([k])=>by[k]=0); all.forEach(o=>{const k=effSt(o);by[k]=(by[k]||0)+1});
-  h+=`<div class="kgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${STATUSES.map(([k,l,c])=>`<button type="button" class="kc ${S.fs===k?"on":""}" data-fst="${k}" title="${l} buyurtmalarni ko'rsatish"><div class="kt"><small>${l}</small></div><div class="kv">${by[k]}</div></button>`).join("")}</div><div class="sech"><h2>Ro'yxat</h2><label class="srch">${ic("search")}<input id="q" type="search" placeholder="ID, mijoz yoki obyekt" value="${esc(S.q)}" aria-label="Buyurtma qidirish"></label></div>
+  h+=`<div class="kgrid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${STATUSES.map(([k,l,c])=>`<button type="button" class="kc ${S.fs===k?"on":""}" data-fst="${k}" title="${l} buyurtmalarni ko'rsatish"><div class="kt"><small>${l}</small></div><div class="kv">${by[k]}</div></button>`).join("")}</div><div class="sech"><h2>Ro'yxat</h2></div>
   <div class="bzf"><select class="in-s" id="bf-v" aria-label="Kim orqali"><option value="">Kim orqali: hammasi</option><option value="__own" ${S.fv==="__own"?"selected":""}>Bevosita (o'zi murojaat)</option>${viaList().map(v=>`<option value="${esc(v)}" ${S.fv===v?"selected":""}>${esc(v)} orqali</option>`).join("")}</select><select class="in-s" id="bf-c" aria-label="Mijoz"><option value="">Barcha mijozlar</option>${[...S.clients].sort((a,b)=>(a.name||"").localeCompare(b.name||"")).map(c=>`<option value="${esc(c.id)}" ${S.fc===c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>
    <label><span>dan</span><input class="in-s" type="date" id="bf-f" value="${esc(S.ff)}"></label><label><span>gacha</span><input class="in-s" type="date" id="bf-t" value="${esc(S.ft)}"></label>
    ${fOn?`<button class="btn g s" id="bf-clr" type="button">Tozalash</button><span class="mu">${os.length} ta buyurtma · ${f2(os.reduce((q,o)=>q+orderTotals(o).total,0))} m²</span>`:""}</div>`;
@@ -1174,9 +1179,9 @@ function viewOrder(){
   const coefDiff = o.id && JSON.stringify(Object.assign({},DEF_COEF,o.coef))!==JSON.stringify(Object.assign({},DEF_COEF,S.coef));
   let h=`<div class="crumbs"><button class="bkb" data-go="${S.fromOrders||!S.clientId?"orders":"client"}" title="Orqaga">${ic("chev",16)}Orqaga</button><button data-go="orders">Buyurtmalar</button>›<span>${esc(c?c.name:"—")}</span>›<span>${o.id?esc(o.id):"Yangi buyurtma"}</span></div>`;
   if(S.confirm&&S.confirm.kind==="leave") h+=`<div class="bn wa"><span class="grow">Saqlanmagan o'zgarishlar bor.</span><button class="btn p s" id="save-order2">Saqlash</button><button class="btn d s" id="leave-yes">Saqlamasdan chiqish</button><button class="btn s" id="confirm-no">Qolish</button></div>`;
-  h+=`<div class="ph"><div><h1>Buyurtma listi ${o.id?`<span class="idt">${esc(o.id)}</span>`:`<span class="idt pend">ID saqlanganda beriladi</span>`}</h1>
+  h+=`<div class="ph"><div class="pt"><h1>Buyurtma listi ${o.id?`<span class="idt">${esc(o.id)}</span>`:`<span class="idt pend">ID saqlanganda beriladi</span>`}</h1>
     <p>${esc(c?c.name+(viaOf(c)?" · "+viaOf(c)+" orqali":""):"")}${o.title?" · "+esc(o.title):""}</p></div>
-    ${isMob()?"":`<div class="acts"><button class="btn" id="dl-ish" ${o.id?"":"disabled"} title="${o.id?"Ishchilar uchun o'lchamlar, ID: "+o.id:"Avval saqlang"}">${ic("dl")}Buyurtma (Excel)</button>
+    ${gsearch()}${isMob()?"":`<div class="acts"><button class="btn" id="dl-ish" ${o.id?"":"disabled"} title="${o.id?"Ishchilar uchun o'lchamlar, ID: "+o.id:"Avval saqlang"}">${ic("dl")}Buyurtma (Excel)</button>
     <button class="btn" id="dl-kp" ${o.id?"":"disabled"} title="${o.id?"Mijoz uchun tijorat taklifi":"Avval saqlang"}">${ic("lst")}KP (PDF)</button>
     <button class="btn p" id="save-order" ${ro||S.busy?"disabled":""}>${S.busy?"Saqlanmoqda…":(o.id?"Saqlash":"Saqlash va ID berish")}</button></div>`}</div>
   ${isMob()?`<div class="mbar"><button class="btn" id="dl-ish" ${o.id?"":"disabled"} aria-label="Buyurtma Excel">${ic("dl")}Excel</button>
@@ -1349,7 +1354,7 @@ const FORMULAS = [
   [11,"(2·(A+Б)+π·Ø)/2·√(L²+((max(A,Б)−Ø)/2)²) + π·Ø·nippel"],[12,"2·(A·Б + A·H + Б·H)"],[13,"L(m) ÷ 20  (20 metr = 1 m²)"],[14,"π·Ø1·L1 + π·Ø2·L2  (asosiy quvur + shox)"]];
 function viewSettings(){
   const ro=!S.canWrite;
-  return `<div class="ph"><div><h1>Sozlamalar</h1><p>Koeffitsiyentlar: yangi listlar saqlanganda shu qiymatlar listga yozib qo'yiladi; eski listlar o'z qiymatlari bilan qoladi.</p></div></div>
+  return `<div class="ph"><div class="pt"><h1>Sozlamalar</h1><p>Koeffitsiyentlar: yangi listlar saqlanganda shu qiymatlar listga yozib qo'yiladi; eski listlar o'z qiymatlari bilan qoladi.</p></div>${gsearch()}</div>
   <form class="card" id="coef-form" style="margin-bottom:14px"><div class="fg">${COEF_INFO.map(([k,l,h])=>`<label class="fl"><span>${l}</span><input id="cf-${k}" type="number" step="any" min="0" value="${esc(S.coef[k])}" ${ro?"disabled":""}>${h?`<small>${h}</small>`:""}</label>`).join("")}</div>
     ${ro?"":`<div class="ft"><button class="btn p" type="submit">Saqlash</button><button type="button" class="btn" id="coef-reset">Excel qiymatlarini tiklash</button></div>`}</form>
   ${pricesCard(ro)}
@@ -2308,12 +2313,38 @@ function openCustOld(id){
 }
 function openMore(){M={menu:1};openModal(shell('Bo\'limlar',`<div class="list" style="box-shadow:none">${PAGES.map(([k,t,i])=>`<div class="row" tabindex="0" data-a="go" data-v="${k}"><div class="av">${ic(i,20)}</div><div class="l"><div class="t">${t}</div></div></div>`).join('')}</div>`))}
 
+/* ---- umumiy qidiruv (har bir sahifa tepasida) ---- */
+function gqFind(q){
+ q=q.trim().toLowerCase();if(q.length<2)return [];
+ const has=a=>a.filter(Boolean).join(' ').toLowerCase().includes(q),out=[];
+ const add=(t,L,fn)=>{if(L.length)out.push({t,n:L.length,L:L.slice(0,5).map(fn)})};
+ add('Mijozlar',D.mij.filter(m=>has([m.name,m.phone,m.resp,m.via])),m=>({a:'cust',id:m.id,t:m.name,s:[m.phone,m.via||m.resp].filter(Boolean).join(' · ')}));
+ let os=[];try{os=BUY.summary().filter(o=>has([o.id,o.title,o.client,o.via,o.kpId]))}catch(_){}
+ add('Buyurtmalar',os,o=>({a:'ord',id:o.id,t:o.id+(o.title?' · '+o.title:''),s:[o.client,fd(o.date),o.st,f(o.total)+' m²'].filter(Boolean).join(' · ')}));
+ add('Ishlab chiqarish',D.ish.filter(x=>has([cname(x.cust),x.sheet,x.bz,x.date,fd(x.date)])),x=>({a:'edit',k:'ish',id:x.id,t:cname(x.cust),s:fd(x.date)+' · '+thK(x.sheet)+' mm · '+f(x.m2)+' m²'}));
+ add("To'lovlar",D.tol.filter(x=>has([cname(x.cust),x.note,mlabel(x.method),x.amount,fd(x.date)])),x=>({a:'edit',k:'tol',id:x.id,t:cname(x.cust),s:fd(x.date)+' · '+f(x.amount)+" so'm"+(x.note?' · '+x.note:'')}));
+ add('Xarajatlar',D.xar.filter(x=>has([x.sup,x.note,CATS[x.type],x.sheet,x.amount,fd(x.date)])),x=>({a:'edit',k:'xar',id:x.id,t:CATS[x.type]||CATS.boshqa,s:fd(x.date)+' · '+f(x.amount)+" so'm"+((x.sup||x.note)?' · '+(x.sup||x.note):'')}));
+ return out}
+function gqHide(){const p=document.getElementById('gqp');if(p)p.hidden=true}
+function gqShow(inp){
+ const v=inp.value.trim();if(v.length<2){gqHide();return}
+ let p=document.getElementById('gqp');
+ if(!p){p=document.createElement('div');p.id='gqp';p.className='gqp';document.body.appendChild(p)}
+ const R=gqFind(v);
+ p.innerHTML=R.length?R.map(g=>`<div class="gqh">${g.t}<span>${g.n}</span></div>`+g.L.map(x=>`<button type="button" class="gqi" data-a="${x.a}"${x.k?` data-k="${x.k}"`:''} data-id="${e(x.id)}"><b>${e(x.t)}</b><small>${e(x.s)}</small></button>`).join('')+(g.n>5?`<div class="gqm">yana ${g.n-5} ta bor: qidiruvni aniqroq yozing</div>`:'')).join(''):`<div class="gqe">"${e(v)}" bo'yicha hech narsa topilmadi</div>`;
+ const r=inp.getBoundingClientRect(),w=Math.min(440,innerWidth-16);
+ p.style.width=w+'px';p.style.top=Math.round(r.bottom+6)+'px';p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.hidden=false}
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.gq!=null){GQ=t.value;gqShow(t)}});
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t.dataset&&t.dataset.gq!=null&&t.value.trim().length>=2)gqShow(t)});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape')gqHide();else if(ev.key==='Enter'&&ev.target.dataset&&ev.target.dataset.gq!=null){const b=document.querySelector('#gqp:not([hidden]) .gqi');if(b){ev.preventDefault();b.click()}}});
+document.addEventListener('click',ev=>{const p=document.getElementById('gqp');if(!p||p.hidden)return;if(ev.target.closest('#gqp')){GQ='';document.querySelectorAll('[data-gq]').forEach(i=>{i.value=''});setTimeout(gqHide,0)}else if(!ev.target.closest('[data-gq]'))gqHide()});
+
 /* ---- navigation / render ---- */
 let PGT=0,PGD=1,goT=null;const NAVH=[];
 const RM=()=>{try{return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
 function go(t,back){
  const oi=PAGES.findIndex(x=>x[0]===tab),ni=PAGES.findIndex(x=>x[0]===t);PGD=ni>=oi?1:-1;
- const run=()=>{if(!back&&t!==tab&&tab&&NAVH[NAVH.length-1]!==tab){NAVH.push(tab);if(NAVH.length>30)NAVH.shift()}tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
+ const run=()=>{if(!back&&t!==tab&&tab&&NAVH[NAVH.length-1]!==tab){NAVH.push(tab);if(NAVH.length>30)NAVH.shift()}GQ='';gqHide();tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
  clearTimeout(goT);
  const cur=app.firstElementChild;
  if(RM()||t===tab||!cur){run();return}
@@ -2355,8 +2386,9 @@ function buildSide(){
 function render(){
  if(tab==='bz'&&BUY.hold())return;
  if(tab!=='bz')document.body.classList.remove('ord');
- const a=document.activeElement;let fk=null,ss=0,se=0;
+ const a=document.activeElement;let fk=null,ss=0,se=0,gk=0;
  if(a&&app.contains(a)&&a.dataset&&a.dataset.f&&a.type==='search'){fk=a.dataset.f;ss=a.selectionStart;se=a.selectionEnd}
+ if(a&&app.contains(a)&&a.dataset&&a.dataset.gq!=null){gk=1;ss=a.selectionStart;se=a.selectionEnd}
  CH=[];
  buildSide();
  tbar.innerHTML=PRIM.map(k=>{const p=PAGES.find(x=>x[0]===k);return `<button class="${k===tab?'on':''}" data-a="go" data-v="${k}">${ic(p[2],22)}<span>${p[1]==='Ishlab chiqarish'?'Ishlab chiq.':p[1]}</span></button>`}).join('')+`<button class="${PRIM.includes(tab)?'':'on'}" data-a="more">${ic('more',22)}<span>Yana</span></button>`;
@@ -2367,6 +2399,7 @@ function render(){
  drawCharts();
  maybePlanAsk();
  if(fk){const el=app.querySelector('[data-f="'+fk+'"]');if(el){el.focus();try{el.setSelectionRange(ss,se)}catch(_){}}}
+ if(gk){const el=app.querySelector('[data-gq]');if(el){el.focus();try{el.setSelectionRange(ss,se)}catch(_){}gqShow(el)}}
 }
 function maybePlanAsk(){
  if(tab!=='bosh'||!document.getElementById('ov').hidden||!LOADED.reja||!LOADED.ish)return;
@@ -2745,13 +2778,13 @@ async function summaryPng(d){
  const SV=p=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
  const XI={dl:SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>'),csv:SV('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'),cp:SV('<circle cx="6" cy="12" r="2.4"/><circle cx="17" cy="6" r="2.4"/><circle cx="17" cy="18" r="2.4"/><path d="m8.2 10.9 6.6-3.7M8.2 13.1l6.6 3.7"/>'),tg:SV('<path d="M21 3 10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>'),save:SV('<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'),back:SV('<path d="m15 5-7 7 7 7"/>')};
  window.__XI=XI;
- const BTN='<span class="xpb"><button type="button" class="btn g s" data-xp="dl" title="Rasmga olish: ochiq oynani rasm qilib nusxalash" aria-label="Rasmga olish">'+XI.dl+'<span class="xl">Rasm</span></button><button type="button" class="btn g s" data-xp="csv" title="Jadval (Excel/CSV) sifatida yuklab olish" aria-label="Jadval">'+XI.csv+'<span class="xl">Jadval</span></button><button type="button" class="btn g s" data-xp="cp" title="Ulashish: PDF qilib saqlash, mijozga fayl sifatida yuborish" aria-label="Ulashish (PDF)">'+XI.cp+'<span class="xl">Ulashish (PDF)</span></button><button type="button" class="btn g s" data-xp="tg" title="Matnni nusxalash: Telegramga joylab yuborish uchun" aria-label="Yuborish">'+XI.tg+'<span class="xl">Yuborish</span></button></span>';
+ const BTN='<span class="xpb"><button type="button" class="btn g s" data-xp="csv" title="Jadval (Excel/CSV) sifatida yuklab olish" aria-label="Jadval">'+XI.csv+'<span class="xl">Jadval</span></button><button type="button" class="btn g s" data-xp="cp" title="PDF qilib saqlash yoki mijozga fayl sifatida yuborish" aria-label="PDF">'+XI.cp+'<span class="xl">PDF</span></button></span>';
  window.__xpBtn=BTN;
  let busy=false;
  function ensure(){
   if(busy)return;busy=true;
   try{
-   document.querySelectorAll('#app .ph .acts').forEach(a=>{if(!a.querySelector('.xpb'))a.insertAdjacentHTML('afterbegin',BTN)});
+   document.querySelectorAll('#app .ph .acts').forEach(a=>{if(!a.querySelector('.xpb')&&!a.querySelector('#save-order'))a.insertAdjacentHTML('afterbegin',BTN)});
    const sh=document.getElementById('sh');
    if(sh&&!document.getElementById('ov').hidden){
     const h=sh.querySelector('.sh-h');
