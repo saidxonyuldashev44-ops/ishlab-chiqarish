@@ -27,6 +27,10 @@ search:'<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
 warn:'<path d="M12 3.5 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/>',
 up:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 down:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+soz:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+grip:'<g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></g>',
+w1:'<rect x="3" y="7" width="18" height="10" rx="2"/>',
+w2:'<rect x="3" y="7" width="8" height="10" rx="2"/><rect x="13" y="7" width="8" height="10" rx="2"/>',
 edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>'};
 const ic=(n,s)=>`<svg class="i" viewBox="0 0 24 24" ${s?`style="width:${s}px;height:${s}px"`:''} aria-hidden="true">${IC[n]||''}</svg>`;
 const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -322,6 +326,105 @@ function planOrd(P){
  const m2=L.reduce((q,o)=>q+o.total,0),sum=L.reduce((q,o)=>q+o.cash,0),paid=L.reduce((q,o)=>q+(o.cash>0?Math.min(o.paid,o.cash):0),0);
  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)"><div class="pnote" style="margin-bottom:6px;font-size:14px">Shu davrda tushgan buyurtmalar: <b class="num">${L.length} ta · ${f(m2)} m²</b>${P.target>0?` (rejaning <b class="num">${f(m2/P.target*100)}%</b>)`:''}${sum>0?`<br>Buyurtmalar summasi: <b class="num">${f(sum)}</b> so'm · to'langan <b class="num">${f(paid)}</b>`:''}</div>${P.target>0?meter(Math.min(100,m2/P.target*100),''):''}</div>`;
 }
+/* ---- Bosh sahifa: o'zingiz sozlaydigan dashbord (CRM uslubi) ---- */
+const DWG=[ // [id, nomi, tavsifi, ikona, boshlang'ich kengligi: f=to'liq, h=yarim]
+ ['reja',"Oylik reja","Reja bajarilishi, qolgan kunlar va prognoz",'tabel','f'],
+ ['kor',"Asosiy ko'rsatkichlar","Ishlab chiqarish, sotuv, tushum, xarajat, qarz va foyda kartalari",'bosh','f'],
+ ['voronka',"Buyurtmalar voronkasi","Buyurtmalar bosqichlari: yangi, ishlab chiqarishda, tayyor, topshirildi",'qal','h'],
+ ['mijoz',"Eng yirik mijozlar","Tanlangan davrda eng ko'p sotib olgan mijozlar va ularning ulushi",'mij','h'],
+ ['din',"Ishlab chiqarish dinamikasi","Kun, hafta yoki oy bo'yicha hajm grafigi",'ish','h'],
+ ['sol',"Oylarni solishtirish","Joriy va o'tgan oy hajmi (to'planib boruvchi)",'foy','h'],
+ ['tol',"To'lovlar tuzilmasi","Naqd, perechisleniya va karta ulushi",'tol','h'],
+ ['omb',"Ombordagi list qoldig'i","Qalinlik bo'yicha qoldiq va ogohlantirish chegarasi",'lst','h'],
+ ['qarz',"Qarzdor mijozlar","Kim qancha qarz va necha kundan beri",'warn','h'],
+ ['akt',"So'nggi faoliyat","Oxirgi ishlar, to'lovlar va xarajatlar",'hisob','h']];
+const DKP=[['ish','Ishlab chiqarildi'],['sot','Sotuv'],['tol','Tushgan pul'],['xar','Umumiy xarajatlar'],['bz','Buyurtmalar (kutilmoqda)'],['qarz','Olinishi kerak'],['foy','Foyda']];
+const DPRE=[ // tayyor andozalar: ko'rinadigan bo'limlar va kartalar tartibi
+ ['hammasi','Hammasi',{}],
+ ['rahbar','Rahbar',{w:['kor','reja','voronka','mijoz','qarz','akt'],k:['ish','sot','tol','qarz','foy']}],
+ ['moliya','Moliya',{w:['kor','tol','qarz','mijoz','sol'],k:['sot','tol','xar','qarz','foy']}],
+ ['ishlab','Ishlab chiqarish',{w:['reja','kor','din','sol','omb','akt'],k:['ish','sot','bz']}],
+ ['sotuv','Sotuv va mijozlar',{w:['kor','voronka','mijoz','qarz','tol','akt'],k:['sot','tol','bz','qarz']}]];
+let DASHL=null;try{DASHL=JSON.parse(localStorage.getItem('ish-dash')||'null')}catch(_){}
+function dashCfg(){
+ let s=D.soz.find(x=>x.id==='dash');if(DASHL&&(!s||(DASHL.at||'')>(s.at||'')))s=DASHL;s=s||{};
+ const ids=DWG.map(x=>x[0]),kids=DKP.map(x=>x[0]).filter(x=>x!=='ish');
+ const ord=(a,all)=>{const r=[];(Array.isArray(a)?a:[]).forEach(x=>{if(all.includes(x)&&!r.includes(x))r.push(x)});all.forEach(x=>{if(!r.includes(x))r.push(x)});return r};
+ const z={};DWG.forEach(m=>{const v=s.z&&s.z[m[0]];z[m[0]]=v==='f'||v==='h'?v:m[4]});
+ return {w:ord(s.w,ids),h:(Array.isArray(s.h)?s.h:[]).filter(x=>ids.includes(x)),z,k:ord(s.k,kids),kh:(Array.isArray(s.kh)?s.kh:[]).filter(x=>x==='ish'||kids.includes(x))}}
+function dashSave(c){
+ const o={w:c.w,h:c.h,z:c.z,k:c.k,kh:c.kh,at:new Date().toISOString()};
+ DASHL=o;try{localStorage.setItem('ish-dash',JSON.stringify(o))}catch(_){}
+ const i=D.soz.findIndex(x=>x.id==='dash');if(i>=0)D.soz[i]={id:'dash',...o};else D.soz.push({id:'dash',...o});
+ const y=window.scrollY;render();window.scrollTo(0,y);
+ upd('soz','dash',o)}
+const dashPut=(arr,id,to,before)=>{const a=arr.filter(x=>x!==id),i=a.indexOf(to);if(i<0)return arr;a.splice(before?i:i+1,0,id);return a};
+function dashAct(a,d){
+ const c=dashCfg(),id=d.id,dir=+d.v;
+ if(a==='dwz')c.z[id]=d.v;
+ else if(a==='dwh'){if(!c.h.includes(id))c.h.push(id)}
+ else if(a==='dws'){c.h=c.h.filter(x=>x!==id);c.w=c.w.filter(x=>x!==id).concat(id)}
+ else if(a==='dwm'){const v=c.w.filter(x=>!c.h.includes(x)),t=v[v.indexOf(id)+dir];if(t)c.w=dashPut(c.w,id,t,dir<0);else return}
+ else if(a==='dkh'){if(!c.kh.includes(id))c.kh.push(id)}
+ else if(a==='dks'){c.kh=c.kh.filter(x=>x!==id);if(id!=='ish')c.k=c.k.filter(x=>x!==id).concat(id)}
+ else if(a==='dkm'){const v=c.k.filter(x=>!c.kh.includes(x)),t=v[v.indexOf(id)+dir];if(t)c.k=dashPut(c.k,id,t,dir<0);else return}
+ else if(a==='dwr'){const z={};DWG.forEach(m=>z[m[0]]=m[4]);Object.assign(c,{w:DWG.map(x=>x[0]),h:[],z,k:DKP.map(x=>x[0]).filter(x=>x!=='ish'),kh:[]})}
+ else if(a==='dwp'){const p=(DPRE.find(x=>x[0]===id)||[])[2]||{},ids=DWG.map(x=>x[0]),kids=DKP.map(x=>x[0]);
+  const vw=p.w||ids,vk=p.k||kids,z={};DWG.forEach(m=>z[m[0]]=m[4]);
+  Object.assign(c,{w:[...vw,...ids.filter(x=>!vw.includes(x))],h:ids.filter(x=>!vw.includes(x)),z,k:[...vk.filter(x=>x!=='ish'),...kids.filter(x=>x!=='ish'&&!vk.includes(x))],kh:kids.filter(x=>!vk.includes(x))})}
+ dashSave(c)}
+function dashKpi(c,ed,KC){
+ const vis=[...(c.kh.includes('ish')?[]:['ish']),...c.k.filter(x=>!c.kh.includes(x))];
+ const cards=vis.map(id=>{let h=KC[id]();if(!h&&ed)h=`<div class="kc kemp"><div class="kt"><small>${DKP.find(x=>x[0]===id)[1]}</small></div><div class="ks">Hozir ko'rsatish uchun ma'lumot yo'q. Ma'lumot paydo bo'lganda shu yerda chiqadi.</div></div>`;return [id,h]}).filter(x=>x[1]);
+ const hero=cards.some(x=>x[0]==='ish'),n=cards.length-(hero?1:0);
+ const wrap=(id,h)=>!ed?h:`<div class="kw${id==='ish'?' kwh':''}"${id==='ish'?'':` data-dnd="k" data-id="${id}" draggable="true"`}><div class="kwc">${id==='ish'?'':`<button type="button" data-a="dkm" data-id="${id}" data-v="-1" title="Oldinga" aria-label="Oldinga">${ic('chev',14)}</button><button type="button" data-a="dkm" data-id="${id}" data-v="1" title="Keyinga" aria-label="Keyinga" style="transform:scaleX(-1)">${ic('chev',14)}</button>`}<button type="button" data-a="dkh" data-id="${id}" title="Yashirish" aria-label="Yashirish">${ic('x',14)}</button></div>${h}</div>`;
+ const hid=DKP.filter(x=>c.kh.includes(x[0]));
+ return `<div class="kgrid kb${hero?'':' nh'}${hero&&!n?' ho':''}${ed?' ed':''}" style="--hs:${Math.max(1,Math.ceil(n/2))}">${cards.map(([id,h])=>wrap(id,h)).join('')||empty("Hamma kartalar yashirilgan")}</div>`
+  +(ed&&hid.length?`<div class="dtr"><span>Yashirilgan kartalar:</span>${hid.map(x=>`<button type="button" class="chip" data-a="dks" data-id="${x[0]}">${ic('plus',14)}${x[1]}</button>`).join('')}</div>`:'')}
+function dashGrid(c,ed,W){
+ const vis=c.w.filter(x=>!c.h.includes(x));
+ const items=vis.map((id,i)=>{const m=DWG.find(x=>x[0]===id),h=W[id](),sz=c.z[id];if(!h)return '';
+  if(!ed)return `<div class="dw dw-${sz}">${h}</div>`;
+  return `<div class="dw dw-${sz}" data-dnd="w" data-id="${id}" draggable="true"><div class="dwc"><span class="dwt">${ic('grip',16)}<b>${m[1]}</b></span><span class="dwa"><span class="seg dwz"><button type="button" class="${sz==='f'?'on':''}" data-a="dwz" data-id="${id}" data-v="f" title="To'liq kenglik" aria-label="To'liq kenglik">${ic('w1',16)}</button><button type="button" class="${sz==='h'?'on':''}" data-a="dwz" data-id="${id}" data-v="h" title="Yarim kenglik" aria-label="Yarim kenglik">${ic('w2',16)}</button></span><button type="button" class="btn s g" data-a="dwm" data-id="${id}" data-v="-1" title="Yuqoriga" aria-label="Yuqoriga" ${i===0?'disabled':''}>${ic('up',16)}</button><button type="button" class="btn s g" data-a="dwm" data-id="${id}" data-v="1" title="Pastga" aria-label="Pastga" ${i===vis.length-1?'disabled':''}>${ic('down',16)}</button><button type="button" class="btn s g" data-a="dwh" data-id="${id}" title="Yashirish" aria-label="Yashirish">${ic('x',16)}</button></span></div><div class="dwb">${h}</div></div>`}).join('');
+ return `<div class="dwg${ed?' ed':''}">${items||`<div class="dw dw-f">${empty("Hamma bo'limlar yashirilgan",`<button class="btn p" data-a="dwe">${ic('soz',18)}Sozlash</button>`)}</div>`}</div>`}
+const dashBar=()=>`<div class="card dbr"><div class="dbt"><div><h2>Dashbordni sozlash</h2><p>Bo'limni ushlab sudrang yoki ↑ ↓ tugmalari bilan joyini almashtiring. Keraksizini yashiring, kengligini tanlang. O'zgarishlar avtomatik saqlanadi.</p></div><div class="dba"><button class="btn s g" data-a="dwr">Asl holatiga</button><button class="btn p" data-a="dwe">${ic('plus',16)}Tayyor</button></div></div>
+ <div class="dpre"><span>Tayyor andozalar</span>${DPRE.map(p=>`<button type="button" class="chip" data-a="dwp" data-id="${p[0]}">${p[1]}</button>`).join('')}</div></div>`;
+function dashTray(c){
+ const h=c.h.map(id=>DWG.find(x=>x[0]===id));
+ return `<div class="card dtray"><h2>Yashirilgan bo'limlar</h2>${h.length?`<div class="dtg">${h.map(m=>`<button type="button" class="dtc" data-a="dws" data-id="${m[0]}"><span class="dti">${ic(m[3],20)}</span><span class="dtx"><b>${m[1]}</b><small>${m[2]}</small></span><span class="dtp">${ic('plus',16)}</span></button>`).join('')}</div>`:`<p class="sub" style="margin:6px 0 0">Hamma bo'limlar ko'rinib turibdi. Keraksizini bo'lim tepasidagi ✕ tugmasi bilan yashirishingiz mumkin.</p>`}</div>`}
+function dwVoronka(R,sh){
+ const ST=[['yangi','Yangi','var(--s1)'],['ishlab','Ishlab chiqarishda','var(--wafill)'],['tayyor','Tayyor','var(--c3)'],['topshirildi','Topshirildi','var(--ok)']];
+ const L=Object.values(ordPay()),rows=ST.map(([k,l,c])=>{const q=L.filter(o=>o.stk===k&&(k!=='topshirildi'||(o.date>=R.from&&o.date<=R.effTo)));return {k,l,c,n:q.length,m2:q.reduce((s,o)=>s+o.total,0),sm:q.reduce((s,o)=>s+(o.cash>0?o.cash:0),0)}});
+ const mx=Math.max(1,...rows.map(r=>r.n)),act=rows.slice(0,3).reduce((q,r)=>q+r.n,0);
+ return `<section class="sec" id="s-voronka">${sh('v','Buyurtmalar voronkasi',`Faol: <b class="num">${act}</b> ta`)}
+  <div class="card">${rows.map(r=>`<button type="button" class="vfr" style="--c:${r.c}" data-a="go" data-v="bz" title="Buyurtmalarni ochish"><div class="vfh"><span><i></i>${r.l}</span><b class="num">${r.n} ta</b></div><div class="vfb"><i style="width:${r.n?Math.max(5,r.n/mx*100):0}%"></i></div><div class="vfs">${r.n?`${f(r.m2)} m²${r.sm>0?` · ${f(r.sm)} so'm`:''}`:'Buyurtma yo\'q'}</div></button>`).join('')}
+   <p class="sub" style="margin:10px 0 0">«Topshirildi» faqat ${e(R.lab)} davrida kiritilgan buyurtmalarni ko'rsatadi, qolgan bosqichlar hozirgi holat.</p></div></section>`}
+function dwMijoz(R,Cu,sh){
+ const by={};D.ish.filter(x=>x.date>=R.from&&x.date<=R.effTo).forEach(x=>{const r=by[x.cust]||(by[x.cust]={id:x.cust,sm:0,m2:0,n:0});r.sm+=val(x);r.m2+=+x.m2||0;r.n++});
+ const L=Object.values(by).sort((a,b)=>b.sm-a.sm),top=L.slice(0,5),tot=L.reduce((q,r)=>q+r.sm,0),mx=top.length&&top[0].sm>0?top[0].sm:1,AV=['var(--c1)','var(--c2)','var(--c3)','var(--s2)','var(--wafill)'];
+ return `<section class="sec" id="s-mijoz">${sh('m','Eng yirik mijozlar',L.length?`${e(R.lab)} · jami <b class="num">${f(tot)}</b> so'm`:e(R.lab))}
+  <div class="card">${top.map((r,i)=>{const c=r.id?cust(r.id):{debt:0};return `<div class="tcr clk" tabindex="0" data-a="cust" data-id="${e(r.id)}"><span class="av" style="--c:${AV[i%AV.length]}">${e((cname(r.id)||'?').trim().charAt(0).toUpperCase())}</span><span class="nm">${e(cname(r.id))}${c.debt>0.005?` <span class="pill er">qarz ${f(c.debt)}</span>`:''}</span><b class="num">${f(r.sm)}</b><span class="sb">${f(r.m2)} m² · ${r.n} ta ish${tot>0?` · ${f(r.sm/tot*100)}%`:''}</span>${meter(r.sm/mx*100)}</div>`}).join('')||empty("Bu davrda sotuv yo'q")}
+   ${L.length>5?`<button class="btn g more" data-a="go" data-v="mij">Barcha mijozlar (${L.length} ta)</button>`:''}</div></section>`}
+function dwAkt(R,sh){
+ const A=[];D.ish.forEach((x,i)=>A.push({k:'ish',x,i}));D.tol.forEach((x,i)=>A.push({k:'tol',x,i}));D.xar.forEach((x,i)=>A.push({k:'xar',x,i}));
+ const key=a=>(a.x.date||'')+'|'+String(a.x.ts||a.x.at||'');A.sort((a,b)=>key(b)<key(a)?-1:key(b)>key(a)?1:b.i-a.i);
+ const row=a=>{const x=a.x,d=fd(x.date);let t,s,m,c;
+  if(a.k==='ish'){t=cname(x.cust);s=`Ishlab chiqarildi · ${f(x.m2)} m²${x.sheet?' · '+e(x.sheet)+' mm':''}`;m=val(x)>0?f(val(x)):'';c=''}
+  else if(a.k==='tol'){t=cname(x.cust);s=`To'lov · ${e(mlabel(x.method))}`;m='+'+f(x.amount);c='ok'}
+  else{t=CATS[x.type]||CATS.boshqa;s=e(x.sup||x.note||'Xarajat');m='−'+f(x.amount);c='er'}
+  return `<div class="row" tabindex="0" data-a="edit" data-k="${a.k}" data-id="${e(x.id)}"><span class="aic ${a.k}">${ic(a.k,18)}</span><div class="l"><div class="t">${e(t)}</div><div class="s">${d} · ${s}</div></div><b class="num ${c}">${m}</b></div>`};
+ return `<section class="sec" id="s-akt">${sh('a',"So'nggi faoliyat","Oxirgi yozuvlar")}
+  <div class="list">${A.slice(0,8).map(row).join('')||empty("Hali yozuv yo'q")}</div></section>`}
+let DG=null;
+document.addEventListener('dragstart',ev=>{const t=F.dwe&&ev.target.closest&&ev.target.closest('[data-dnd]');if(!t)return;DG={k:t.dataset.dnd,id:t.dataset.id};ev.dataTransfer.effectAllowed='move';try{ev.dataTransfer.setData('text/plain',t.dataset.id)}catch(_){}setTimeout(()=>t.classList.add('dg'),0)});
+const dpClear=()=>document.querySelectorAll('.dpl,.dpr,.dpt,.dpb,.dg').forEach(x=>x.classList.remove('dpl','dpr','dpt','dpb','dg'));
+document.addEventListener('dragover',ev=>{if(!DG)return;const t=ev.target.closest&&ev.target.closest('[data-dnd="'+DG.k+'"]');if(!t||t.dataset.id===DG.id){document.querySelectorAll('.dpl,.dpr,.dpt,.dpb').forEach(x=>x.classList.remove('dpl','dpr','dpt','dpb'));return}
+ ev.preventDefault();ev.dataTransfer.dropEffect='move';const r=t.getBoundingClientRect(),p=t.parentElement.getBoundingClientRect(),v=r.width>p.width*.7,b=v?ev.clientY<r.top+r.height/2:ev.clientX<r.left+r.width/2;
+ document.querySelectorAll('.dpl,.dpr,.dpt,.dpb').forEach(x=>x.classList.remove('dpl','dpr','dpt','dpb'));t.classList.add(v?(b?'dpt':'dpb'):(b?'dpl':'dpr'));t.dataset.before=b?'1':'0'});
+document.addEventListener('drop',ev=>{if(!DG)return;const t=ev.target.closest&&ev.target.closest('[data-dnd="'+DG.k+'"]');if(!t||t.dataset.id===DG.id){DG=null;dpClear();return}
+ ev.preventDefault();const g=DG;DG=null;const b=t.dataset.before==='1',c=dashCfg();dpClear();
+ if(g.k==='w')c.w=dashPut(c.w,g.id,t.dataset.id,b);else c.k=dashPut(c.k,g.id,t.dataset.id,b);dashSave(c)});
+document.addEventListener('dragend',()=>{DG=null;dpClear()});
 const V={
 bosh(){
  const d=new Date(),t=today();
@@ -351,22 +454,9 @@ bosh(){
    ${P.sumT>0?`<div><div class="pnote" style="margin-bottom:6px">Sotuv rejasi: <b class="num">${f(P.sales)}</b> / ${f(P.sumT)} so'm</div>${meter(P.sales/P.sumT*100,P.sales>=P.sumT?'ok':'')}</div>`:''}
   </div></div>${hist?`<div class="hist">${hist}</div>`:''}`
   :`<div class="empty" style="padding:18px 0 6px"><div>${pLbl(pi)} davri uchun reja qo'yilmagan</div><button class="btn p" data-a="new" data-k="reja" data-per="${pi}">${ic('plus',18)}Reja qo'yish</button></div>`;
- return `${ph('Bosh sahifa',WD[d.getDay()]+', '+d.getDate()+'-'+MF[d.getMonth()]+' '+d.getFullYear(),
-   `<button class="btn" data-a="new" data-k="tol">${ic('tol',18)}To'lov</button><button class="btn" data-a="new" data-k="xar">${ic('xar',18)}Xarajat</button>${newBtn('ish','Yangi ish')}`)}
- ${!P.pl?`<div class="bn wa">${ic('warn')}<div><b>Oylik reja kiritilmagan</b>${pLbl(ci)} davri boshlandi. Shu davr uchun ishlab chiqarish rejasini (m²) kiriting.</div><button class="btn s" data-a="new" data-k="reja" data-per="${ci}">Reja qo'yish</button></div>`:''}
- ${neg.length?`<div class="bn er">${ic('warn')}<div><b>Ombor qoldig'i manfiy</b>${neg.map(k=>`${e(k)} mm: ${f(st[k])} m²`).join(' · ')}. Bu tunuka xaridi hali kiritilmaganini bildiradi.</div><button class="btn s" data-a="new" data-k="xar" data-type="tunuka">Xarid kiritish</button></div>`:''}
- ${low.length?`<div class="bn wa">${ic('warn')}<div><b>List qoldig'i kam</b>${low.map(k=>`${e(k)} mm — <b>${f(st[k])} m²</b>`).join(' · ')} (chegara: ${f(getThr())} m²)</div></div>`:''}
-
- <section class="sec" id="s-reja">${sh('r',"Oylik reja",pLbl(pi)+` <button class="btn s g" data-a="new" data-k="reja" data-per="${pi}">${P.pl?'O\'zgartirish':'Reja qo\'yish'}</button>`)}
-  <div class="card pr">${planBody}</div></section>
-
- <section class="sec" id="s-kor">${sh('k',"Asosiy ko'rsatkichlar",`<b>${e(R.lab)}</b>`)}
-  <div class="pbar"><div class="seg">${[['hafta','Hafta'],['oy','Oy'],['yil','Yil'],['hammasi','Hammasi'],['davr','Davr']].map(([v,l])=>`<button class="${KP.t===v?'on':''}" data-a="kpt" data-v="${v}">${l}</button>`).join('')}</div>
-   ${KP.t==='davr'?`<div class="dt"><label>Dan<input type="date" data-f="kpf" value="${R.from}"></label><label>Gacha<input type="date" data-f="kpe" value="${R.to}"></label></div>`
-    :KP.t==='hammasi'?`<div class="plab">${fd(R.from)} – ${fd(R.effTo)}</div>`
-    :`<div class="pnav"><button class="btn s g" data-a="kpn" data-v="-1" aria-label="Oldingi davr">${ic('chev',16)}</button><b>${e(R.lab)}</b><button class="btn s g" data-a="kpn" data-v="1" ${R.live?'disabled':''} aria-label="Keyingi davr" style="transform:scaleX(-1)">${ic('chev',16)}</button></div>`}</div>
-  <div class="kgrid">
-   ${(()=>{const sk=v=>+v>0?String(+v):'',th=[...new Set(D.ish.map(x=>sk(x.sheet)).filter(Boolean))].sort(nk),
+ const cfg=dashCfg(),ed=!!F.dwe;
+ const KCS={
+  ish:()=>(()=>{const sk=v=>+v>0?String(+v):'',th=[...new Set(D.ish.map(x=>sk(x.sheet)).filter(Boolean))].sort(nk),
      inR=D.ish.filter(x=>x.date>=R.from&&x.date<=R.effTo),
      pT=th.map(k=>[k,inR.filter(x=>sk(x.sheet)===k).reduce((q,x)=>q+(+x.m2||0),0)]).filter(x=>x[1]>0.0001),
      pN=inR.filter(x=>!sk(x.sheet)).reduce((q,x)=>q+(+x.m2||0),0),M={};
@@ -383,37 +473,54 @@ bosh(){
      ${ms.length?`<div class="hxw"><table class="hxt"><thead><tr><th>Oy</th>${cols.map(c=>`<th>${c==='—'?'—':e(c)+' mm'}</th>`).join('')}<th>Jami</th></tr></thead><tbody>${ms.map(k=>`<tr${on(k)?' class="on"':''}><td>${mL(k)}</td>${cols.map(c=>`<td class="num">${M[k][c]>0?f(M[k][c]):'—'}</td>`).join('')}<td class="num"><b>${f(M[k].t)}</b></td></tr>`).join('')}</tbody></table></div>`:`<p class="hxe">Hali ishlab chiqarish kiritilmagan</p>`}</div>
     <div class="hxs"><div class="hxh">Skladda qoldiq (hozir)<b class="num">${f(stTot)} m²</b></div>
      ${keys.length?keys.map(k=>{const v=st[k],ki=kir(k),sa=sar(k);return `<div class="hxr${v<0?' neg':v<getThr()?' low':''}"><span>${e(k)} mm tunuka${v<0?' <u>manfiy</u>':v<getThr()?' <u>kam</u>':''}</span><b class="num">${f(v)} m²</b><i style="--w:${ki>0?Math.max(0,Math.min(100,v/ki*100)):0}%"></i><em>Kirim ${f(ki)} m² · ishlatildi ${f(sa)} m²</em></div>`}).join(''):`<p class="hxe">Hali tunuka xaridi kiritilmagan</p>`}</div>
-    <div class="hxf">${sp(D.ish,'m2')}<p>${sgr==='oy'?'Oylik hajm':'Kunlik hajm'} · ${e(R.lab)}${PvFull&&KP.t==='oy'?`<br>${e(R.prevLab)} to'liq: ${f(PvFull.m2)} m²`:''}</p></div></div>`})()}
-   <div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="ish"><div class="kt"><small>Sotuv</small><span class="ki">${ic('ish')}</span></div><div class="kv">${f(Cu.sm)}</div><div class="ks">so'm · ${f(Cu.m2)} m² kanal · ${Cu.n} ta ish</div>${cmpT(Cu.sm,Pv&&Pv.sm)}${sp(D.ish,'sm')}</div>
-   <div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="tol"><div class="kt"><small>Tushgan pul</small><span class="ki">${ic('tol')}</span></div><div class="kv ok">${f(Cu.pd)}</div><div class="ks">so'm · ${Cu.sm>0?f(Cu.pd/Cu.sm*100)+'% sotuvdan':'shu davrda'}</div>${cmpT(Cu.pd,Pv&&Pv.pd)}${sp(D.tol,'amount')}</div>
-   ${(()=>{const L=D.xar.filter(x=>x.date>=R.from&&x.date<=R.effTo),t=sum(L,'amount'),pv=R.cmpFrom?sum(D.xar.filter(x=>x.date>=R.cmpFrom&&x.date<=R.cmpTo),'amount'):0;return `<div class="kc clk" tabindex="0" role="button" title="Umumiy xarajatlarni ochish" data-a="kcard" data-v="xar"><div class="kt"><small>Umumiy xarajatlar</small><span class="ki">${ic('xar')}</span></div><div class="kv er">${f(t)}</div><div class="ks">so'm · ${L.length} ta yozuv · ${e(R.lab)}</div>${pv>0?`<div class="ks cmp ${t>pv?'er':'ok'}">${ic(t>=pv?'up':'down',14)}${t>=pv?'+':''}${f((t-pv)/pv*100)}% · ${e(R.what)} shu muddati</div>`:''}${sp(D.xar,'amount')}</div>`})()}
-   ${(()=>{const q=pendOrd();return q.L.length?`<div class="kc clk" tabindex="0" role="button" title="Buyurtmalarni ochish" data-a="go" data-v="bz"><div class="kt"><small>Buyurtmalar (kutilmoqda)</small><span class="ki">${ic('lst')}</span></div><div class="kv">${f(q.tm2)}</div><div class="ks">m² · ${q.L.length} ta buyurtma</div><div class="ks">Summa: ${q.tsum>0?`<b class="num">${f(q.tsum)}</b> so'm`:'—'}${q.nok?` · ${q.nok} tasida narx yo'q`:''}</div>${q.tsum>0?`<div class="ks ${q.unpaid>0.5?'er':''}">To'lash kerak: <b class="num">${f(q.unpaid)}</b> so'm</div>`:''}</div>`:''})()}
-   <div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="qarz"><div class="kt"><small>Olinishi kerak (hozir)</small><span class="ki">${ic('mij')}</span></div><div class="kv ${debTot>0.005?'er':''}">${f(debTot)}</div><div class="ks">so'm · ${deb.length} ta qarzdor · butun tarix bo'yicha</div>${old30>0.5?`<div class="ks er">${ic('warn',14)}30 kundan oshgan: ${f(old30)} so'm · ${old30n} ta mijoz</div>`:''}${ovTot>0.005?`<div class="ks">Ortiqcha to'lov (alohida): ${f(ovTot)} so'm</div>`:''}${(()=>{const q=pendOrd();return q.unpaid>0.5?`<div class="ks">Buyurtmalar bo'yicha kutilayotgan: +${f(q.unpaid)} so'm · jami ${f(debTot+q.unpaid)} so'm</div>`:''})()}<div class="ks">Shu davrda: ${Cu.sm-Cu.pd>=0?'+':''}${f(Cu.sm-Cu.pd)} so'm (sotuv − tushum)</div><div style="margin-top:12px">${meter(sm>0?Math.min(100,pd/sm*100):0,'ok')}</div></div>
-   <div class="kc clk" tabindex="0" role="button" title="Foyda sahifasiga o'tish" data-a="go" data-v="foy"><div class="kt"><small>Foyda</small><span class="ki">${ic('foy')}</span></div>${PF?`<div class="kv ${PF.v<0?'er':'ok'}">${f(Math.round(PF.v))}</div><div class="ks">so'm · ${e(PF.lab)}${PF.k?' · rent. '+f(PF.v/PF.k*100)+'%':''}</div>${PF.pv!=null&&PF.pv!==0?`<div class="ks cmp ${PF.v>=PF.pv?'ok':'er'}">${ic(PF.v>=PF.pv?'up':'down',14)}${f(Math.round(PF.v-PF.pv))} so'm o'tgan oyga nisbatan</div>`:''}${PF.note?`<div class="ks">${e(PF.note)}</div>`:''}`:`<div class="kv">—</div><div class="ks">Hisob 2026-sentabrdan boshlanadi, bu davr uchun foyda yo'q</div>`}</div>
-  </div></section>
-
- <section class="sec" id="s-din">${sh('d','Ishlab chiqarish dinamikasi',`Jami: <b class="num">${f(tot)} m²</b>`)}
+    <div class="hxf">${sp(D.ish,'m2')}<p>${sgr==='oy'?'Oylik hajm':'Kunlik hajm'} · ${e(R.lab)}${PvFull&&KP.t==='oy'?`<br>${e(R.prevLab)} to'liq: ${f(PvFull.m2)} m²`:''}</p></div></div>`})(),
+  sot:()=>`<div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="ish"><div class="kt"><small>Sotuv</small><span class="ki">${ic('ish')}</span></div><div class="kv">${f(Cu.sm)}</div><div class="ks">so'm · ${f(Cu.m2)} m² kanal · ${Cu.n} ta ish</div>${cmpT(Cu.sm,Pv&&Pv.sm)}${sp(D.ish,'sm')}</div>`,
+  tol:()=>`<div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="tol"><div class="kt"><small>Tushgan pul</small><span class="ki">${ic('tol')}</span></div><div class="kv ok">${f(Cu.pd)}</div><div class="ks">so'm · ${Cu.sm>0?f(Cu.pd/Cu.sm*100)+'% sotuvdan':'shu davrda'}</div>${cmpT(Cu.pd,Pv&&Pv.pd)}${sp(D.tol,'amount')}</div>`,
+  xar:()=>(()=>{const L=D.xar.filter(x=>x.date>=R.from&&x.date<=R.effTo),t=sum(L,'amount'),pv=R.cmpFrom?sum(D.xar.filter(x=>x.date>=R.cmpFrom&&x.date<=R.cmpTo),'amount'):0;return `<div class="kc clk" tabindex="0" role="button" title="Umumiy xarajatlarni ochish" data-a="kcard" data-v="xar"><div class="kt"><small>Umumiy xarajatlar</small><span class="ki">${ic('xar')}</span></div><div class="kv er">${f(t)}</div><div class="ks">so'm · ${L.length} ta yozuv · ${e(R.lab)}</div>${pv>0?`<div class="ks cmp ${t>pv?'er':'ok'}">${ic(t>=pv?'up':'down',14)}${t>=pv?'+':''}${f((t-pv)/pv*100)}% · ${e(R.what)} shu muddati</div>`:''}${sp(D.xar,'amount')}</div>`})(),
+  bz:()=>(()=>{const q=pendOrd();return q.L.length?`<div class="kc clk" tabindex="0" role="button" title="Buyurtmalarni ochish" data-a="go" data-v="bz"><div class="kt"><small>Buyurtmalar (kutilmoqda)</small><span class="ki">${ic('lst')}</span></div><div class="kv">${f(q.tm2)}</div><div class="ks">m² · ${q.L.length} ta buyurtma</div><div class="ks">Summa: ${q.tsum>0?`<b class="num">${f(q.tsum)}</b> so'm`:'—'}${q.nok?` · ${q.nok} tasida narx yo'q`:''}</div>${q.tsum>0?`<div class="ks ${q.unpaid>0.5?'er':''}">To'lash kerak: <b class="num">${f(q.unpaid)}</b> so'm</div>`:''}</div>`:''})(),
+  qarz:()=>`<div class="kc clk" tabindex="0" role="button" title="Ochish" data-a="kcard" data-v="qarz"><div class="kt"><small>Olinishi kerak (hozir)</small><span class="ki">${ic('mij')}</span></div><div class="kv ${debTot>0.005?'er':''}">${f(debTot)}</div><div class="ks">so'm · ${deb.length} ta qarzdor · butun tarix bo'yicha</div>${old30>0.5?`<div class="ks er">${ic('warn',14)}30 kundan oshgan: ${f(old30)} so'm · ${old30n} ta mijoz</div>`:''}${ovTot>0.005?`<div class="ks">Ortiqcha to'lov (alohida): ${f(ovTot)} so'm</div>`:''}${(()=>{const q=pendOrd();return q.unpaid>0.5?`<div class="ks">Buyurtmalar bo'yicha kutilayotgan: +${f(q.unpaid)} so'm · jami ${f(debTot+q.unpaid)} so'm</div>`:''})()}<div class="ks">Shu davrda: ${Cu.sm-Cu.pd>=0?'+':''}${f(Cu.sm-Cu.pd)} so'm (sotuv − tushum)</div><div style="margin-top:12px">${meter(sm>0?Math.min(100,pd/sm*100):0,'ok')}</div></div>`,
+  foy:()=>`<div class="kc clk" tabindex="0" role="button" title="Foyda sahifasiga o'tish" data-a="go" data-v="foy"><div class="kt"><small>Foyda</small><span class="ki">${ic('foy')}</span></div>${PF?`<div class="kv ${PF.v<0?'er':'ok'}">${f(Math.round(PF.v))}</div><div class="ks">so'm · ${e(PF.lab)}${PF.k?' · rent. '+f(PF.v/PF.k*100)+'%':''}</div>${PF.pv!=null&&PF.pv!==0?`<div class="ks cmp ${PF.v>=PF.pv?'ok':'er'}">${ic(PF.v>=PF.pv?'up':'down',14)}${f(Math.round(PF.v-PF.pv))} so'm o'tgan oyga nisbatan</div>`:''}${PF.note?`<div class="ks">${e(PF.note)}</div>`:''}`:`<div class="kv">—</div><div class="ks">Hisob 2026-sentabrdan boshlanadi, bu davr uchun foyda yo'q</div>`}</div>`,
+ };
+ const WD2={
+  reja:()=>`<section class="sec" id="s-reja">${sh('r',"Oylik reja",pLbl(pi)+` <button class="btn s g" data-a="new" data-k="reja" data-per="${pi}">${P.pl?'O\'zgartirish':'Reja qo\'yish'}</button>`)}
+  <div class="card pr">${planBody}</div></section>`,
+  kor:()=>`<section class="sec" id="s-kor">${sh('k',"Asosiy ko'rsatkichlar",`<b>${e(R.lab)}</b>`)}${dashKpi(cfg,ed,KCS)}</section>`,
+  voronka:()=>dwVoronka(R,sh),
+  mijoz:()=>dwMijoz(R,Cu,sh),
+  din:()=>`<section class="sec" id="s-din">${sh('d','Ishlab chiqarish dinamikasi',`Jami: <b class="num">${f(tot)} m²</b>`)}
   <div class="card"><div class="tb"><div class="seg">${seg('grp','kun','Kun',F.grp==='kun')}${seg('grp','hafta','Hafta',F.grp==='hafta')}${seg('grp','oy','Oy',F.grp==='oy')}</div>
    <span class="mu">Davr: ${fd(F.from)} – ${fd(F.to)} (yuqoridagi davr tanlagich bo'yicha)</span></div>
-  ${chartBox(W=>barChart(ser,W))}</div></section>
-
- <section class="sec" id="s-sol">${sh('s',`${Mc.curName} va ${Mc.prevName}`,"To'planib boruvchi hajm, m²")}
+  ${chartBox(W=>barChart(ser,W))}</div></section>`,
+  sol:()=>`<section class="sec" id="s-sol">${sh('s',`${Mc.curName} va ${Mc.prevName}`,"To'planib boruvchi hajm, m²")}
   <div class="card">${chartBox(W=>lineChart(Mc,W))}
-   <div class="lg"><span><i style="background:var(--s1)"></i>${e(Mc.curName)}</span><span><i style="background:var(--s2)"></i>${e(Mc.prevName)}</span></div></div></section>
-
- <section class="sec" id="s-tol">${sh('t',"To'lovlar tuzilmasi",e(R.lab))}
-  <div class="card">${ptot>0?`<p class="sub">Shu davrda tushgan: <b class="num">${f(ptot)}</b> so'm</p>${methRows(mt,ptot)}<button class="btn g more" data-a="kcard" data-v="tol">Shu davrdagi to'lovlarni ochish</button>`:empty("Bu davrda to'lov kiritilmagan",`<button class="btn p" data-a="new" data-k="tol">${ic('plus',18)}To'lov qabul qilish</button>`)}</div></section>
-
- <section class="sec" id="s-omb">${sh('o',"Ombordagi list qoldig'i",`Jami: <b class="num ${stTot<0?'er':''}">${f(stTot)} m²</b>`)}
+   <div class="lg"><span><i style="background:var(--s1)"></i>${e(Mc.curName)}</span><span><i style="background:var(--s2)"></i>${e(Mc.prevName)}</span></div></div></section>`,
+  tol:()=>`<section class="sec" id="s-tol">${sh('t',"To'lovlar tuzilmasi",e(R.lab))}
+  <div class="card">${ptot>0?`<p class="sub">Shu davrda tushgan: <b class="num">${f(ptot)}</b> so'm</p>${methRows(mt,ptot)}<button class="btn g more" data-a="kcard" data-v="tol">Shu davrdagi to'lovlarni ochish</button>`:empty("Bu davrda to'lov kiritilmagan",`<button class="btn p" data-a="new" data-k="tol">${ic('plus',18)}To'lov qabul qilish</button>`)}</div></section>`,
+  omb:()=>`<section class="sec" id="s-omb">${sh('o',"Ombordagi list qoldig'i",`Jami: <b class="num ${stTot<0?'er':''}">${f(stTot)} m²</b>`)}
   <div class="card">
    ${keys.map(k=>{const v=st[k],c=v<0?'er':v<getThr()?'wa':'';return `<div class="mrow clk" tabindex="0" title="Ochish va o'zgartirish" data-a="omb" data-v="${e(k)}"><span class="n">${e(k)} mm ${v<0?'<span class="pill er">manfiy</span>':v<getThr()?'<span class="pill wa">kam</span>':''}</span><b class="num ${v<0?'er':''}">${f(v)} m²</b>${meter(v/stMax*100,c)}</div>`}).join('')||empty('Hali tunuka xaridi kiritilmagan')}
    <div class="tb" style="margin:12px 0 0"><label class="fl" style="flex-direction:row;align-items:center;gap:8px"><span>Ogohlantirish chegarasi</span><input class="in-s" style="width:90px" type="number" min="0" step="any" data-f="thr" value="${getThr()}"><span>m²</span></label></div>
-   <p class="sub" style="margin:6px 0 0">Chegara umumiy sozlamada saqlanadi (direktor va ta'minotchi bir xil ko'radi).</p><button class="btn g more" data-a="go" data-v="lst">Ombor bo'limini ochish</button></div></section>
-
- <section class="sec" id="s-qarz">${sh('q','Qarzdor mijozlar',deb.length?`Jami qarz: <b class="er num">${f(debTot)}</b> so'm`:'')}
+   <p class="sub" style="margin:6px 0 0">Chegara umumiy sozlamada saqlanadi (direktor va ta'minotchi bir xil ko'radi).</p><button class="btn g more" data-a="go" data-v="lst">Ombor bo'limini ochish</button></div></section>`,
+  qarz:()=>`<section class="sec" id="s-qarz">${sh('q','Qarzdor mijozlar',deb.length?`Jami qarz: <b class="er num">${f(debTot)}</b> so'm`:'')}
   <div class="card">
    ${deb.slice(0,10).map(x=>`<div class="mrow clk" tabindex="0" data-a="cust" data-id="${e(x.m.id)}"><span class="n">${e(x.m.name)}${ages[x.m.id].days>0?` <small class="mu">· ${ages[x.m.id].days} kun</small>`:''}</span><b class="num er">${f(x.debt)}</b>${meter(x.debt/mxd*100,'er')}</div>`).join('')||empty('Qarzdor mijoz yo\'q')}
-   ${deb.length>10?`<button class="btn g more" data-a="go" data-v="mij">Barcha mijozlar</button>`:''}</div></section>`},
+   ${deb.length>10?`<button class="btn g more" data-a="go" data-v="mij">Barcha mijozlar</button>`:''}</div></section>`,
+  akt:()=>dwAkt(R,sh),
+ };
+ const fbar=`<div class="dfb"><span class="dfl">${ic('tabel',16)}Davr</span>  <div class="pbar"><div class="seg">${[['hafta','Hafta'],['oy','Oy'],['yil','Yil'],['hammasi','Hammasi'],['davr','Davr']].map(([v,l])=>`<button class="${KP.t===v?'on':''}" data-a="kpt" data-v="${v}">${l}</button>`).join('')}</div>
+   ${KP.t==='davr'?`<div class="dt"><label>Dan<input type="date" data-f="kpf" value="${R.from}"></label><label>Gacha<input type="date" data-f="kpe" value="${R.to}"></label></div>`
+    :KP.t==='hammasi'?`<div class="plab">${fd(R.from)} – ${fd(R.effTo)}</div>`
+    :`<div class="pnav"><button class="btn s g" data-a="kpn" data-v="-1" aria-label="Oldingi davr">${ic('chev',16)}</button><b>${e(R.lab)}</b><button class="btn s g" data-a="kpn" data-v="1" ${R.live?'disabled':''} aria-label="Keyingi davr" style="transform:scaleX(-1)">${ic('chev',16)}</button></div>`}</div></div>`;
+ const buttons=`<button class="btn ${ed?'p':''}" data-a="dwe" title="Bosh sahifada qaysi ma'lumotlar ko'rinishini o'zingiz tanlang">${ic('soz',18)}${ed?'Tayyor':'Sozlash'}</button>`+(ed?'':`<button class="btn" data-a="new" data-k="tol">${ic('tol',18)}To'lov</button><button class="btn" data-a="new" data-k="xar">${ic('xar',18)}Xarajat</button>${newBtn('ish','Yangi ish')}`);
+ return `${ph('Bosh sahifa',WD[d.getDay()]+', '+d.getDate()+'-'+MF[d.getMonth()]+' '+d.getFullYear(),
+   buttons)}
+ ${!P.pl?`<div class="bn wa">${ic('warn')}<div><b>Oylik reja kiritilmagan</b>${pLbl(ci)} davri boshlandi. Shu davr uchun ishlab chiqarish rejasini (m²) kiriting.</div><button class="btn s" data-a="new" data-k="reja" data-per="${ci}">Reja qo'yish</button></div>`:''}
+ ${neg.length?`<div class="bn er">${ic('warn')}<div><b>Ombor qoldig'i manfiy</b>${neg.map(k=>`${e(k)} mm: ${f(st[k])} m²`).join(' · ')}. Bu tunuka xaridi hali kiritilmaganini bildiradi.</div><button class="btn s" data-a="new" data-k="xar" data-type="tunuka">Xarid kiritish</button></div>`:''}
+ ${low.length?`<div class="bn wa">${ic('warn')}<div><b>List qoldig'i kam</b>${low.map(k=>`${e(k)} mm — <b>${f(st[k])} m²</b>`).join(' · ')} (chegara: ${f(getThr())} m²)</div></div>`:''}
+ ${ed?dashBar():''}
+ ${fbar}
+ ${dashGrid(cfg,ed,WD2)}
+ ${ed?dashTray(cfg):''}`},
 ish(){const P=pgf(),all=filt(D.ish,P,x=>[cname(x.cust),x.sheet,x.price].join(' ')),
  m2=sum(all,'m2'),sm=all.reduce((s,x)=>s+val(x),0);
  return `${ph('Ishlab chiqarish','Mijozlar uchun tayyorlangan kanallar',newBtn('ish','Yangi ish'),hq(P,'Mijoz yoki qalinlik bo\'yicha qidirish'))}
@@ -2344,7 +2451,7 @@ let PGT=0,PGD=1,goT=null;const NAVH=[];
 const RM=()=>{try{return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
 function go(t,back){
  const oi=PAGES.findIndex(x=>x[0]===tab),ni=PAGES.findIndex(x=>x[0]===t);PGD=ni>=oi?1:-1;
- const run=()=>{if(!back&&t!==tab&&tab&&NAVH[NAVH.length-1]!==tab){NAVH.push(tab);if(NAVH.length>30)NAVH.shift()}GQ='';gqHide();tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
+ const run=()=>{if(!back&&t!==tab&&tab&&NAVH[NAVH.length-1]!==tab){NAVH.push(tab);if(NAVH.length>30)NAVH.shift()}GQ='';gqHide();if(t!==tab)F.dwe=false;tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
  clearTimeout(goT);
  const cur=app.firstElementChild;
  if(RM()||t===tab||!cur){run();return}
@@ -2482,6 +2589,8 @@ document.addEventListener('click',ev=>{
  else if(a==='close')closeModal();
  else if(a==='mback')modalBack();
  else if(a==='pgback'){const p=NAVH.pop();if(p)go(p,true)}
+ else if(a==='dwe'){F.dwe=!F.dwe;render();window.scrollTo(0,0)}
+ else if(['dwz','dwm','dwh','dws','dwr','dwp','dkm','dkh','dks'].includes(a))dashAct(a,d)
  else if(a==='new'){const pre={};if(d.cust)pre.cust=d.cust;if(d.type)pre.type=d.type;if(d.per!=null&&d.per!=='')pre.per=+d.per;if(d.back)pre.back=d.cust;if(d.bz)pre.bz=d.bz;if(d.kind)pre.kind=d.kind;['emp','rec','mon','amt','sk'].forEach(x=>{if(d[x]!=null&&d[x]!=='')pre[x]=d[x]});if(d.via)pre.via=d.via;openForm(d.k,null,pre)}
  else if(a==='edit')openForm(d.k,d.id,{back:d.back||null});
  else if(a==='cust')openCust(d.id);

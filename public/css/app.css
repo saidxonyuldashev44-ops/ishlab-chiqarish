@@ -675,3 +675,100 @@ table.items tr.err td.area{color:var(--er);font-weight:500;font-size:12.5px;whit
 .gqi:hover,.gqi:focus-visible{background:var(--acs)}
 .gqi b{font-size:14px;font-weight:600}.gqi small{color:var(--mu);font-size:12.5px}
 .gqm,.gqe{color:var(--mu);font-size:12.5px;padding:6px 10px}
+
+/* ---- Bosh sahifa: sozlanadigan dashbord (CRM uslubi) ---- */
+.dfb{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:8px 14px;margin:0 0 18px;box-shadow:var(--sh)}
+.dfb .dfl{display:inline-flex;align-items:center;gap:6px;color:var(--mu);font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase}
+.dfb .pbar{margin:0;flex:1 1 300px;min-width:0}
+.dwg{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:18px;align-items:stretch}
+.dwg>.dw{min-width:0;display:flex;flex-direction:column}
+.dwg>.dw>.sec{margin:0;flex:1;display:flex;flex-direction:column}
+.dwg>.dw>.sec>.card,.dwg>.dw>.sec>.list{flex:1}
+.dwg>.dw>.sec>.kgrid{align-content:start}
+@media(min-width:1000px){.dwg{grid-template-columns:repeat(2,minmax(0,1fr))}.dwg>.dw-f{grid-column:1/-1}}
+/* kartalar to'ri: kenglik/qatorlar sozlanadi */
+.kgrid.kb .hero{grid-column:1/-1}
+@media(min-width:900px){
+ .kgrid.kb{grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
+ .kgrid.kb .hero,.kgrid.kb .kw.kwh{grid-column:1;grid-row:span var(--hs,3)}
+ .kgrid.kb .kw.kwh .hero{grid-column:auto;grid-row:auto}
+ .kgrid.kb.nh{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+ .kgrid.kb.ho{grid-template-columns:minmax(0,1fr)}
+ .kgrid.kb.ho .hero,.kgrid.kb.ho .kw.kwh{grid-row:auto}
+}
+.dw-h .kgrid.kb{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dw-h .kgrid.kb .hero,.dw-h .kgrid.kb .kw.kwh{grid-column:1/-1;grid-row:auto}
+.kgrid.kb .kw.kwh{grid-column:1/-1}
+.kgrid.kb .kw{display:flex;flex-direction:column;min-width:0;position:relative}
+.kgrid.kb .kw>.kc,.kgrid.kb .kw>.card{flex:1}
+.kc.kemp{border-style:dashed;background:transparent!important;box-shadow:none;color:var(--mu)}
+/* tahrirlash rejimi */
+.dbr{margin:0 0 18px;border-color:color-mix(in srgb,var(--ac) 45%,var(--bd));background:linear-gradient(180deg,color-mix(in srgb,var(--ac) 7%,var(--sf)),var(--sf))!important}
+.dbt{display:flex;gap:12px 20px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.dbt h2{margin:0 0 4px;font-size:17px}.dbt p{margin:0;color:var(--tx2);font-size:13.5px;line-height:1.45;max-width:62ch}
+.dba{display:flex;gap:8px;flex-wrap:wrap}
+.dpre{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:14px;padding-top:12px;border-top:1px solid var(--bd)}
+.dpre>span{color:var(--mu);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-right:4px}
+.dwg.ed .dw{cursor:grab;user-select:none;-webkit-user-select:none;border:2px dashed var(--bd2);border-radius:20px;padding:8px 10px 10px;background:color-mix(in srgb,var(--ac) 3%,transparent);transition:opacity .12s ease,box-shadow .12s ease}
+.dwg.ed .dwb{pointer-events:none;flex:1;display:flex;flex-direction:column}
+.dwg.ed .dwb>.sec{flex:1;display:flex;flex-direction:column;margin:0}
+.dwg.ed .dwb>.sec>.card,.dwg.ed .dwb>.sec>.list{flex:1}
+.dwc{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:0 0 8px}
+.dwt{display:inline-flex;align-items:center;gap:6px;color:var(--tx2);font-size:13px;min-width:0}
+.dwt b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dwa{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dwz button{padding:5px 9px;display:inline-flex;align-items:center}
+.dwa .btn.s{padding:6px 9px;min-height:0}
+.dwa .btn:disabled{opacity:.35;cursor:default}
+.kgrid.kb.ed{padding-top:12px}
+.kgrid.kb.ed .kw{cursor:grab;user-select:none;-webkit-user-select:none}
+.kgrid.kb.ed .kw>.kc,.kgrid.kb.ed .kw>.card{pointer-events:none;outline:2px dashed var(--bd2);outline-offset:-2px}
+.kgrid.kb.ed .kw.kwh{cursor:default}
+.kwc{position:absolute;top:-13px;right:10px;z-index:4;display:flex;gap:2px;background:var(--sf);border:1px solid var(--bd2);border-radius:99px;padding:2px;box-shadow:var(--sh)}
+.kwc button{width:26px;height:26px;border-radius:99px;border:0;background:none;color:var(--tx2);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.kwc button:hover{background:var(--sf2);color:var(--tx)}
+.dtr{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 18px;color:var(--mu);font-size:13px}
+.dtr .chip{display:inline-flex;align-items:center;gap:4px}
+.dtray{margin:0 0 18px}.dtray h2{margin:0 0 10px;font-size:15px}
+.dtg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.dtc{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border-radius:12px;border:1px dashed var(--bd2);background:var(--sf);color:var(--tx);cursor:pointer;font:inherit;min-width:0}
+.dtc:hover{border-color:var(--ac);background:var(--acs)}
+.dti{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--acs);color:var(--ac)}
+.dtx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}.dtx b{font-weight:600;font-size:14px}.dtx small{color:var(--mu);font-size:12px;line-height:1.35}
+.dtp{color:var(--ac);flex:none;display:inline-flex}
+.dg{opacity:.35}
+.dpl{box-shadow:-6px 0 0 -1px var(--ac)!important}.dpr{box-shadow:6px 0 0 -1px var(--ac)!important}
+.dpt{box-shadow:0 -6px 0 -1px var(--ac)!important}.dpb{box-shadow:0 6px 0 -1px var(--ac)!important}
+/* yangi vidjetlar */
+.vfr{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);padding:11px 2px;cursor:pointer;color:inherit;font:inherit}
+.vfr:hover .vfh span{color:var(--ac)}
+.vfr:last-of-type{border-bottom:0}
+.vfh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+.vfh span{display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.vfh span i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+.vfb{height:12px;border-radius:99px;background:color-mix(in srgb,var(--c) 14%,var(--sf));overflow:hidden}
+.vfb i{display:block;height:100%;border-radius:99px;background:var(--c)}
+.vfs{margin-top:6px;color:var(--mu);font-size:12.5px}
+.tcr{display:grid;grid-template-columns:38px minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;padding:11px 2px;border-bottom:1px solid var(--bd)}
+.tcr:last-of-type{border-bottom:0}
+.tcr.clk:hover .nm{color:var(--ac)}
+.tcr .av{grid-row:1/3;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:600;background:color-mix(in srgb,var(--c) 16%,var(--sf));color:var(--c)}
+.tcr .nm{grid-column:2;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.tcr>b{grid-column:3}
+.tcr .sb{grid-column:2/-1;color:var(--mu);font-size:12.5px}
+.tcr .mt{grid-column:1/-1;margin-top:7px}
+.aic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--c) 14%,var(--sf));color:var(--c)}
+.aic.ish{--c:var(--s1)}.aic.tol{--c:var(--ok)}.aic.xar{--c:var(--c2)}
+.row .num.ok{color:var(--ok)}.row .num.er{color:var(--er)}
+@media(max-width:640px){.dfb{padding:8px 12px}.dwg.ed .dw{padding:6px 8px 8px}.dwa{width:100%;justify-content:flex-end}.dbt .dba{width:100%}}
+/* Ishlab chiqarildi kartasi: bo'limlar pastga emas, yonma-yon uzunasiga */
+@media(min-width:900px){
+ .kgrid.kb{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .kgrid.kb .hero,.kgrid.kb .kw.kwh{grid-column:1/-1;grid-row:auto}
+ .kgrid.kb.nh{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+ .dw-f .card.hero.hx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:12px 14px;align-items:stretch}
+ .dw-f .card.hero.hx>div:first-child{grid-column:1;grid-row:1}
+ .dw-f .card.hero.hx>.hxs{grid-row:1/3}
+ .dw-f .card.hero.hx>.hxf{grid-column:1;grid-row:2;margin-top:0;align-self:end}
+ .dw-f .card.hero.hx .hxw{max-height:none}
+}
