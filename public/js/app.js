@@ -1094,7 +1094,7 @@ function viewClient(){
   if(!c) return `<div class="card empty"><b>Mijoz topilmadi</b><button class="btn" data-go="clients">Mijozlar ro'yxatiga qaytish</button></div>`;
   const os=ordersOf(c.id), t=clientTotals(c.id), w=nz(S.coef.waste);
   const tk=Object.keys(t.byT).sort((a,b)=>a-b);
-  let h=`<div class="crumbs"><button data-go="clients">Mijozlar</button>›<span>${esc(c.name)}</span></div>
+  let h=`<div class="crumbs"><button class="bkb" data-go="${S.fromOrders?"orders":"clients"}" title="Orqaga">${ic("chev",16)}Orqaga</button><button data-go="clients">Mijozlar</button>›<span>${esc(c.name)}</span></div>
   <div class="ph"><div style="display:flex;gap:14px;align-items:center"><span class="av lg">${esc(ini(c.name))}</span><div><h1>${esc(c.name)}</h1>
     <p>${[c.region,c.phone,c.note].filter(Boolean).map(esc).join(" · ")||"Qo'shimcha ma'lumot kiritilmagan"}</p></div></div>
     <div class="acts"><button class="btn" id="edit-client" ${S.canWrite?"":"disabled"}>${ic("edit")}Tahrirlash</button>
@@ -1172,7 +1172,7 @@ function viewOrder(){
   const o=S.draft; if(!o) return `<div class="card empty"><b>Buyurtma topilmadi</b></div>`;
   const c=clientById(o.clientId), ro=!S.canWrite;
   const coefDiff = o.id && JSON.stringify(Object.assign({},DEF_COEF,o.coef))!==JSON.stringify(Object.assign({},DEF_COEF,S.coef));
-  let h=`<div class="crumbs"><button data-go="orders">Buyurtmalar</button>›<span>${esc(c?c.name:"—")}</span>›<span>${o.id?esc(o.id):"Yangi buyurtma"}</span></div>`;
+  let h=`<div class="crumbs"><button class="bkb" data-go="${S.fromOrders||!S.clientId?"orders":"client"}" title="Orqaga">${ic("chev",16)}Orqaga</button><button data-go="orders">Buyurtmalar</button>›<span>${esc(c?c.name:"—")}</span>›<span>${o.id?esc(o.id):"Yangi buyurtma"}</span></div>`;
   if(S.confirm&&S.confirm.kind==="leave") h+=`<div class="bn wa"><span class="grow">Saqlanmagan o'zgarishlar bor.</span><button class="btn p s" id="save-order2">Saqlash</button><button class="btn d s" id="leave-yes">Saqlamasdan chiqish</button><button class="btn s" id="confirm-no">Qolish</button></div>`;
   h+=`<div class="ph"><div><h1>Buyurtma listi ${o.id?`<span class="idt">${esc(o.id)}</span>`:`<span class="idt pend">ID saqlanganda beriladi</span>`}</h1>
     <p>${esc(c?c.name+(viaOf(c)?" · "+viaOf(c)+" orqali":""):"")}${o.title?" · "+esc(o.title):""}</p></div>
@@ -2309,11 +2309,11 @@ function openCustOld(id){
 function openMore(){M={menu:1};openModal(shell('Bo\'limlar',`<div class="list" style="box-shadow:none">${PAGES.map(([k,t,i])=>`<div class="row" tabindex="0" data-a="go" data-v="${k}"><div class="av">${ic(i,20)}</div><div class="l"><div class="t">${t}</div></div></div>`).join('')}</div>`))}
 
 /* ---- navigation / render ---- */
-let PGT=0,PGD=1,goT=null;
+let PGT=0,PGD=1,goT=null;const NAVH=[];
 const RM=()=>{try{return window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches}catch(_){return false}};
-function go(t){
+function go(t,back){
  const oi=PAGES.findIndex(x=>x[0]===tab),ni=PAGES.findIndex(x=>x[0]===t);PGD=ni>=oi?1:-1;
- const run=()=>{tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
+ const run=()=>{if(!back&&t!==tab&&tab&&NAVH[NAVH.length-1]!==tab){NAVH.push(tab);if(NAVH.length>30)NAVH.shift()}tab=t;F.lim=80;try{location.hash=t}catch(_){}closeModal();PGT=RM()?0:1;render();window.scrollTo(0,0)};
  clearTimeout(goT);
  const cur=app.firstElementChild;
  if(RM()||t===tab||!cur){run();return}
@@ -2360,7 +2360,8 @@ function render(){
  CH=[];
  buildSide();
  tbar.innerHTML=PRIM.map(k=>{const p=PAGES.find(x=>x[0]===k);return `<button class="${k===tab?'on':''}" data-a="go" data-v="${k}">${ic(p[2],22)}<span>${p[1]==='Ishlab chiqarish'?'Ishlab chiq.':p[1]}</span></button>`}).join('')+`<button class="${PRIM.includes(tab)?'':'on'}" data-a="more">${ic('more',22)}<span>Yana</span></button>`;
- app.innerHTML=`<div class="in"><div class="mtop"><img class="logo" src="${LOGO}" alt="UCT"><small>Ishlab chiqarish hisobi</small></div>${V[tab]()}</div>`;
+ const pv=NAVH.length&&tab!=='bz'?PAGES.find(x=>x[0]===NAVH[NAVH.length-1]):null;
+ app.innerHTML=`<div class="in"><div class="mtop"><img class="logo" src="${LOGO}" alt="UCT"><small>Ishlab chiqarish hisobi</small></div>${pv?`<button class="pgb" type="button" data-a="pgback" title="Orqaga: ${e(pv[1])}" aria-label="Orqaga">${ic('chev',16)}<span>Orqaga</span><small>${e(pv[1])}</small></button>`:''}${V[tab]()}</div>`;
  if(PGT){PGT=0;const el=app.firstElementChild;if(el){el.style.setProperty('--dx',PGD>0?'22px':'-22px');el.classList.add('pgin')}}
  if(tab==='bz')BUY.mount();
  drawCharts();
@@ -2447,6 +2448,7 @@ document.addEventListener('click',ev=>{
  else if(a==='kall'){fillAll(d.d,WH)}
  else if(a==='close')closeModal();
  else if(a==='mback')modalBack();
+ else if(a==='pgback'){const p=NAVH.pop();if(p)go(p,true)}
  else if(a==='new'){const pre={};if(d.cust)pre.cust=d.cust;if(d.type)pre.type=d.type;if(d.per!=null&&d.per!=='')pre.per=+d.per;if(d.back)pre.back=d.cust;if(d.bz)pre.bz=d.bz;if(d.kind)pre.kind=d.kind;['emp','rec','mon','amt','sk'].forEach(x=>{if(d[x]!=null&&d[x]!=='')pre[x]=d[x]});if(d.via)pre.via=d.via;openForm(d.k,null,pre)}
  else if(a==='edit')openForm(d.k,d.id,{back:d.back||null});
  else if(a==='cust')openCust(d.id);

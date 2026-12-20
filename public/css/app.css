@@ -650,3 +650,10 @@ table.items tr.err td.area{color:var(--er);font-weight:500;font-size:12.5px;whit
 .kt small,.kc small,.cs small,.c3s small,.tk span,.mi label>span,.fl>span{color:var(--tx2)!important;font-weight:600}
 .hero small,.hero .dl{color:inherit!important}
 .side .sbn button{cursor:pointer}.side .sbn button.dragging{opacity:.65;box-shadow:0 8px 22px -8px rgba(0,0,0,.35);cursor:grabbing;position:relative;z-index:3}body.mdrag{user-select:none;cursor:grabbing}.side .sbh{text-transform:none;letter-spacing:0;font-size:10.5px;opacity:.85}.side .sbl{position:relative}.side .sbrst{position:absolute;right:10px;top:-3px;width:26px;height:22px;border:0;background:transparent;color:var(--ac);font-size:15px;line-height:1;cursor:pointer;padding:0;border-radius:6px;display:inline-flex;align-items:center;justify-content:center}.side .sbrst:hover{background:color-mix(in srgb,var(--ac) 14%,transparent)}body.sbc .side .sbrst{display:none}.side .sbrst[hidden]{display:none}body.sbc .side .sbh{display:none}
+
+/* Orqaga tugmasi */
+.pgb,.crumbs .bkb{border:0;background:var(--sf2);height:34px;border-radius:17px;display:inline-flex;align-items:center;gap:4px;padding:0 14px 0 8px;color:var(--tx2);font:600 13px inherit;font-family:inherit;cursor:pointer}
+.pgb{margin:0 0 12px}
+.pgb small{font-weight:400;color:var(--mu);font-size:12px;margin-left:2px}
+.pgb:hover,.crumbs .bkb:hover{background:var(--acs);color:var(--ac)}
+.crumbs .bkb{margin-right:8px;padding:0 14px 0 8px}
