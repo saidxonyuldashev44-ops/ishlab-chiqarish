@@ -328,6 +328,7 @@ function planOrd(P){
 }
 /* ---- Bosh sahifa: o'zingiz sozlaydigan dashbord (CRM uslubi) ---- */
 const DWG=[ // [id, nomi, tavsifi, ikona, boshlang'ich kengligi: f=to'liq, h=yarim]
+ ['loy',"Loyihalar","Obyektlar bo'yicha buyurtmalar, hajm, to'lov va qarz",'lst','f'],
  ['reja',"Oylik reja","Reja bajarilishi, qolgan kunlar va prognoz",'tabel','f'],
  ['kor',"Asosiy ko'rsatkichlar","Ishlab chiqarish, sotuv, tushum, xarajat, qarz va foyda kartalari",'bosh','f'],
  ['voronka',"Buyurtmalar voronkasi","Buyurtmalar bosqichlari: yangi, ishlab chiqarishda, tayyor, topshirildi",'qal','h'],
@@ -341,17 +342,18 @@ const DWG=[ // [id, nomi, tavsifi, ikona, boshlang'ich kengligi: f=to'liq, h=yar
 const DKP=[['ish','Ishlab chiqarildi'],['sot','Sotuv'],['tol','Tushgan pul'],['xar','Umumiy xarajatlar'],['bz','Buyurtmalar (kutilmoqda)'],['qarz','Olinishi kerak'],['foy','Foyda']];
 const DPRE=[ // tayyor andozalar: ko'rinadigan bo'limlar va kartalar tartibi
  ['hammasi','Hammasi',{}],
- ['rahbar','Rahbar',{w:['kor','reja','voronka','mijoz','qarz','akt'],k:['ish','sot','tol','qarz','foy']}],
+ ['rahbar','Rahbar',{w:['loy','kor','reja','voronka','mijoz','qarz','akt'],k:['ish','sot','tol','qarz','foy']}],
  ['moliya','Moliya',{w:['kor','tol','qarz','mijoz','sol'],k:['sot','tol','xar','qarz','foy']}],
- ['ishlab','Ishlab chiqarish',{w:['reja','kor','din','sol','omb','akt'],k:['ish','sot','bz']}],
- ['sotuv','Sotuv va mijozlar',{w:['kor','voronka','mijoz','qarz','tol','akt'],k:['sot','tol','bz','qarz']}]];
+ ['ishlab','Ishlab chiqarish',{w:['loy','reja','kor','din','sol','omb','akt'],k:['ish','sot','bz']}],
+ ['sotuv','Sotuv va mijozlar',{w:['loy','kor','voronka','mijoz','qarz','tol','akt'],k:['sot','tol','bz','qarz']}]];
 let DASHL=null;try{DASHL=JSON.parse(localStorage.getItem('ish-dash')||'null')}catch(_){}
 function dashCfg(){
  let s=D.soz.find(x=>x.id==='dash');if(DASHL&&(!s||(DASHL.at||'')>(s.at||'')))s=DASHL;s=s||{};
  const ids=DWG.map(x=>x[0]),kids=DKP.map(x=>x[0]).filter(x=>x!=='ish');
  const ord=(a,all)=>{const r=[];(Array.isArray(a)?a:[]).forEach(x=>{if(all.includes(x)&&!r.includes(x))r.push(x)});all.forEach(x=>{if(!r.includes(x))r.push(x)});return r};
+ const ordW=(a,all)=>{const r=ord(a,all),m=all[0];if(Array.isArray(a)&&!a.includes(m)){r.splice(r.indexOf(m),1);r.unshift(m)}return r};
  const z={};DWG.forEach(m=>{const v=s.z&&s.z[m[0]];z[m[0]]=v==='f'||v==='h'?v:m[4]});
- return {w:ord(s.w,ids),h:(Array.isArray(s.h)?s.h:[]).filter(x=>ids.includes(x)),z,k:ord(s.k,kids),kh:(Array.isArray(s.kh)?s.kh:[]).filter(x=>x==='ish'||kids.includes(x))}}
+ return {w:ordW(s.w,ids),h:(Array.isArray(s.h)?s.h:[]).filter(x=>ids.includes(x)),z,k:ord(s.k,kids),kh:(Array.isArray(s.kh)?s.kh:[]).filter(x=>x==='ish'||kids.includes(x))}}
 function dashSave(c){
  const o={w:c.w,h:c.h,z:c.z,k:c.k,kh:c.kh,at:new Date().toISOString()};
  DASHL=o;try{localStorage.setItem('ish-dash',JSON.stringify(o))}catch(_){}
@@ -392,6 +394,12 @@ const dashBar=()=>`<div class="card dbr"><div class="dbt"><div><h2>Dashbordni so
 function dashTray(c){
  const h=c.h.map(id=>DWG.find(x=>x[0]===id));
  return `<div class="card dtray"><h2>Yashirilgan bo'limlar</h2>${h.length?`<div class="dtg">${h.map(m=>`<button type="button" class="dtc" data-a="dws" data-id="${m[0]}"><span class="dti">${ic(m[3],20)}</span><span class="dtx"><b>${m[1]}</b><small>${m[2]}</small></span><span class="dtp">${ic('plus',16)}</span></button>`).join('')}</div>`:`<p class="sub" style="margin:6px 0 0">Hamma bo'limlar ko'rinib turibdi. Keraksizini bo'lim tepasidagi ✕ tugmasi bilan yashirishingiz mumkin.</p>`}</div>`}
+function dwLoy(R,sh){
+ const by={};Object.values(ordPay()).forEach(o=>{if(!o.cid)return;const r=by[o.cid]||(by[o.cid]={id:o.cid,n:0,act:0,m2:0,sm:0,pd:0,via:'',last:null});r.n++;if(o.stk!=='topshirildi')r.act++;r.m2+=o.total;if(o.cash>0){r.sm+=o.cash;r.pd+=Math.min(o.paid||0,o.cash)}if(!r.via&&o.via)r.via=o.via;if(!r.last||o.date>r.last.date||(o.date===r.last.date&&o.num>r.last.num))r.last=o});
+ const L=Object.values(by).sort((a,b)=>(b.act>0)-(a.act>0)||((b.last&&b.last.date)||'').localeCompare((a.last&&a.last.date)||'')),top=L.slice(0,6),act=L.filter(r=>r.act>0).length;
+ const PC={yangi:'',ishlab:'wa',tayyor:'',topshirildi:'ok'};
+ return `<section class="sec" id="s-loy">${sh('l','Loyihalar',L.length?`Faol: <b class="num">${act}</b> ta · jami ${L.length} ta`:'')}
+  <div class="card lp">${top.length?`<div class="lph"><span>Loyiha</span><span>Buyurtmalar</span><span>Oxirgisi</span><span class="r">Hajm</span><span class="r">Summa</span><span>To'langan</span><span class="r">Qarz</span></div>`+top.map(r=>{const c=cust(r.id),pc=r.sm>0?r.pd/r.sm*100:0,o=r.last;return `<div class="lpr clk" tabindex="0" data-a="cust" data-id="${e(r.id)}"><span class="lpn"><b>${e(cname(r.id))}</b>${r.via?`<small>${e(r.via)} orqali</small>`:''}</span><span>${r.n} ta${r.act?` · <b class="num">${r.act}</b> faol`:''}</span><span>${o?`<span class="pill ${PC[o.stk]||''}">${e(o.st)}</span> <small class="mu">${e(o.num?('B-'+String(o.num).padStart(4,'0')):'')} · ${fd(o.date)}</small>`:'—'}</span><span class="r num">${f(r.m2)} m²</span><span class="r num">${r.sm>0?f(r.sm):'<small class="mu">narx yo\'q</small>'}</span><span>${r.sm>0?`${meter(pc,pc>=99.5?'ok':'')}<small class="mu">${f(pc)}%</small>`:'<small class="mu">—</small>'}</span><span class="r num ${c.debt>0.005?'er':''}">${c.debt>0.005?f(c.debt):'—'}</span></div>`}).join('')+(L.length>6?`<button class="btn g more" data-a="go" data-v="mij">Barcha mijozlar (${L.length} ta)</button>`:''):empty("Hali buyurtma yo'q",`<button class="btn p" data-a="go" data-v="bz">Buyurtmalar</button>`)}</div></section>`}
 function dwVoronka(R,sh){
  const ST=[['yangi','Yangi','var(--s1)'],['ishlab','Ishlab chiqarishda','var(--wafill)'],['tayyor','Tayyor','var(--c3)'],['topshirildi','Topshirildi','var(--ok)']];
  const L=Object.values(ordPay()),rows=ST.map(([k,l,c])=>{const q=L.filter(o=>o.stk===k&&(k!=='topshirildi'||(o.date>=R.from&&o.date<=R.effTo)));return {k,l,c,n:q.length,m2:q.reduce((s,o)=>s+o.total,0),sm:q.reduce((s,o)=>s+(o.cash>0?o.cash:0),0)}});
@@ -485,6 +493,7 @@ bosh(){
   reja:()=>`<section class="sec" id="s-reja">${sh('r',"Oylik reja",pLbl(pi)+` <button class="btn s g" data-a="new" data-k="reja" data-per="${pi}">${P.pl?'O\'zgartirish':'Reja qo\'yish'}</button>`)}
   <div class="card pr">${planBody}</div></section>`,
   kor:()=>`<section class="sec" id="s-kor">${sh('k',"Asosiy ko'rsatkichlar",`<b>${e(R.lab)}</b>`)}${dashKpi(cfg,ed,KCS)}</section>`,
+  loy:()=>dwLoy(R,sh),
   voronka:()=>dwVoronka(R,sh),
   mijoz:()=>dwMijoz(R,Cu,sh),
   din:()=>`<section class="sec" id="s-din">${sh('d','Ishlab chiqarish dinamikasi',`Jami: <b class="num">${f(tot)} m²</b>`)}
