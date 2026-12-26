@@ -772,3 +772,24 @@ table.items tr.err td.area{color:var(--er);font-weight:500;font-size:12.5px;whit
  .dw-f .card.hero.hx>.hxf{grid-column:1;grid-row:2;margin-top:0;align-self:end}
  .dw-f .card.hero.hx .hxw{max-height:none}
 }
+/* Ishlab chiqarildi kartasi: ranglar uyg'unligi (har bir bo'lim va qalinlik o'z rangida) */
+.hx{--c1:#7dd3fc;--c2:#fcd34d;--c3:#f9a8d4;--c4:#86efac;--c5:#c4b5fd}
+.hx>.hxs{border-left:3px solid var(--sa);background:linear-gradient(90deg,color-mix(in srgb,var(--sa) 16%,transparent),color-mix(in srgb,#fff 7%,transparent) 60%)}
+.hx>.hxs:nth-child(2){--sa:#7dd3fc}.hx>.hxs:nth-child(3){--sa:#c4b5fd}.hx>.hxs:nth-child(4){--sa:#86efac}
+.hx .hxh{color:var(--sa);opacity:1}.hx .hxh b{color:#fff}
+.hx .hxr i{background:color-mix(in srgb,var(--rc,#fff) 22%,transparent)}
+.hx .hxr i::after{background:var(--rc,currentColor)}
+.hx .hxr>span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--rc,#fff);margin-right:8px;vertical-align:0}
+.hx .hxr b{color:color-mix(in srgb,var(--rc,#fff) 55%,#fff)}
+.hx>.hxs:nth-child(2) .hxr:nth-child(2){--rc:var(--c1)}.hx>.hxs:nth-child(2) .hxr:nth-child(3){--rc:var(--c2)}.hx>.hxs:nth-child(2) .hxr:nth-child(4){--rc:var(--c3)}.hx>.hxs:nth-child(2) .hxr:nth-child(5){--rc:var(--c5)}.hx>.hxs:nth-child(2) .hxr:nth-child(6){--rc:var(--c4)}
+.hx>.hxs:nth-child(4) .hxr{--rc:var(--c4)}.hx>.hxs:nth-child(4) .hxr.low{--rc:#fcd34d}.hx>.hxs:nth-child(4) .hxr.neg{--rc:#fca5a5}
+.hx>.hxs:nth-child(4) .hxr em{opacity:.9}
+.hx .hxt th{color:#e9e2ff;opacity:1}
+.hx .hxt th:nth-child(2),.hx .hxt td:nth-child(2){color:var(--c1)}
+.hx .hxt th:nth-child(3),.hx .hxt td:nth-child(3){color:var(--c2)}
+.hx .hxt th:nth-child(4),.hx .hxt td:nth-child(4){color:var(--c3)}
+.hx .hxt th:last-child,.hx .hxt td:last-child{color:#fff}
+.hx .hxt td:first-child{color:#e9e2ff}
+.hx .hxt tr.on td{background:color-mix(in srgb,#c4b5fd 24%,transparent)}
+.hx .dl{background:rgba(134,239,172,.2)!important;color:#bbf7d0}
+.hx .hxf{border-top:1px solid rgba(255,255,255,.16);padding-top:10px}
